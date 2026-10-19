@@ -1,0 +1,92 @@
+# Internal builds, run on the internal copy of this repository only (GitHub
+# skips the job). Hidden work is tested from there before it is published:
+#   - push to main: dev build
+#   - prerelease tag vX.Y.Z-<feature>.N: build of that feature
+# Testers use the binary from the release with dev_overrides.
+# Release tags vX.Y.Z are built by goreleaser.yaml on GitHub.
+# Hosts come from the runner (github.server_url), so none is written here.
+name: internal build
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*-*'
+
+permissions: {}
+
+concurrency:
+  group: internal-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build and publish internally
+    if: github.server_url != 'https://github.com'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: setup go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: private modules
+        uses: ./.github/actions/private-modules
+        with:
+          # Organization variable on the internal copy; unset on GitHub.
+          goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
+          repositories: go-eoscloud
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+
+      # goreleaser takes the version from the tag on HEAD. A main build gets
+      # the tag <last release without v>-dev-<commit>; creating its release
+      # pushes that tag, and without the v it does not start this workflow
+      # again.
+      - name: compute version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            tag="${GITHUB_REF_NAME}"
+            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-([a-z0-9][a-z0-9-]*)\.[0-9]+$ ]]; then
+              echo "::error::prerelease tags look like v1.2.3-<feature>.<n>, got ${tag}"
+              exit 1
+            fi
+            component="${BASH_REMATCH[1]}"
+          else
+            last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' 2>/dev/null || echo v0.0.0)"
+            tag="${last#v}-dev-$(git rev-parse --short HEAD)"
+            git tag "$tag"
+            component=dev
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "component=${component}" >> "$GITHUB_OUTPUT"
+          echo "${tag} -> component ${component}"
+
+      - name: build
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: release --clean --skip=publish,sign
+        env:
+          # HEAD can carry several tags (a dev build and a feature tag).
+          GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.tag }}
+
+      - name: publish internally
+        run: scripts/internal-release.sh "$TAG" "$COMPONENT" dist
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          COMPONENT: ${{ steps.version.outputs.component }}
+          INTERNAL_TOKEN: ${{ secrets.BUILDER_GITEA_WRITE_TOKEN }}

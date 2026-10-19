@@ -1,0 +1,126 @@
+# CI for pull requests and main, on GitHub and, unchanged, on the internal
+# copy (it runs these workflows too, so hidden branches get the same checks).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  # Weekly, so that newly published vulnerabilities show up without a change.
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-test:
+    name: build and test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: private modules
+        uses: ./.github/actions/private-modules
+        with:
+          # Organization variable on the internal copy; unset on GitHub.
+          goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
+          repositories: go-eoscloud
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+
+      - name: build
+        run: go build -v ./...
+
+      - name: test
+        run: go test -coverprofile=coverage.out ./...
+
+      - name: coverage summary
+        run: |
+          total="$(go tool cover -func=coverage.out | tail -n 1 | awk '{print $NF}')"
+          echo "Test coverage: ${total}" >> "$GITHUB_STEP_SUMMARY"
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: private modules
+        uses: ./.github/actions/private-modules
+        with:
+          # Organization variable on the internal copy; unset on GitHub.
+          goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
+          repositories: go-eoscloud
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          # Same version as the pre-commit hook in .pre-commit-config.yaml.
+          version: v2.14.0
+
+      - name: check go.mod and go.sum are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: private modules
+        uses: ./.github/actions/private-modules
+        with:
+          # Organization variable on the internal copy; unset on GitHub.
+          goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
+          repositories: go-eoscloud
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+
+      # Reports only vulnerabilities the code actually reaches.
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

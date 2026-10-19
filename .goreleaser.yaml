@@ -1,0 +1,68 @@
+# Release configuration (.github/workflows/goreleaser.yaml; the internal build
+# reuses it). releasaurus creates the tag and the GitHub Release; goreleaser
+# appends the assets.
+version: 2
+project_name: terraform-provider-eoscloud
+
+before:
+  hooks:
+    - go mod tidy
+
+git:
+  tag_sort: -version:creatordate
+  prerelease_suffix: "-"
+  ignore_tags:
+    - "*-dev-*"
+
+
+builds:
+  - id: terraform-provider-eoscloud
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - "-s -w -X main.version={{.Version}}"
+
+archives:
+  - name_template: "terraform-provider-eoscloud_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [zip]
+
+checksum:
+  name_template: "terraform-provider-eoscloud_{{ .Version }}_SHA256SUMS"
+  algorithm: sha256
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+
+signs:
+  - artifacts: checksum
+    args:
+      - "--batch"
+      - "--local-user"
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - "--passphrase"
+      - "{{ .Env.GPG_PASSPHRASE }}"
+      - "--pinentry-mode"
+      - "loopback"
+      - "--output"
+      - "${signature}"
+      - "--detach-sign"
+      - "${artifact}"
+
+release:
+  github:
+    owner: eoscloud
+    name: terraform-provider-eoscloud
+  replace_existing_artifacts: true
+  target_commitish: "{{ .Commit }}"
+  mode: append
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
+  prerelease: auto

@@ -1,0 +1,27 @@
+# provider binary
+terraform-provider-eoscloud
+terraform-provider-eoscloud_*
+
+# go build cache
+*.test
+*.out
+
+# go-eoscloud dependency checkout used in CI (go mod edit -replace)
+go-eoscloud/
+
+# terraform working directories
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfplan
+
+# editor and OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+/coverage.out

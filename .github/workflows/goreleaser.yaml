@@ -1,0 +1,66 @@
+# Builds, signs and uploads the release assets once releasaurus has pushed a
+# release tag (created with the eoscloud-release App token, so this workflow
+# starts). The signing key lives in the protected environment "release".
+name: goreleaser
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions: {}
+
+jobs:
+  goreleaser:
+    name: goreleaser
+    # Releases happen on GitHub only; the internal copy must not release again.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: setup go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: private modules
+        uses: ./.github/actions/private-modules
+        with:
+          # Organization variable on the internal copy; unset on GitHub.
+          goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
+          repositories: go-eoscloud
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+
+      - name: import GPG key
+        id: gpg
+        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
+      - name: run goreleaser
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
+      - name: attach Terraform registry documents
+        run: scripts/tf-registry.sh "$GITHUB_REF_NAME" dist terraform-provider-eoscloud
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}
