@@ -69,7 +69,7 @@ fi
 
 # Previous versions document: the newest other release that has one.
 prev="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
-  --jq ".[] | select(.tag_name != \"${tag}\") | select(any(.assets[]; .name == \"terraform-registry-versions.json\")) | .tag_name" |
+  --jq ".[] | select(.draft | not) | select(.tag_name != \"${tag}\") | select(any(.assets[]; .name == \"terraform-registry-versions.json\")) | .tag_name" |
   head -n 1)"
 if [ -n "$prev" ]; then
   echo "previous versions document: ${prev}"
