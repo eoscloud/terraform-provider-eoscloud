@@ -152,20 +152,6 @@ func (mr *MockClientMockRecorder) Network() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Network", reflect.TypeOf((*MockClient)(nil).Network))
 }
 
-// NetworkPeerings mocks base method.
-func (m *MockClient) NetworkPeerings() sdk.NetworkPeeringClient {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "NetworkPeerings")
-	ret0, _ := ret[0].(sdk.NetworkPeeringClient)
-	return ret0
-}
-
-// NetworkPeerings indicates an expected call of NetworkPeerings.
-func (mr *MockClientMockRecorder) NetworkPeerings() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NetworkPeerings", reflect.TypeOf((*MockClient)(nil).NetworkPeerings))
-}
-
 // OSBucket mocks base method.
 func (m *MockClient) OSBucket() sdk.OSBucketClient {
 	m.ctrl.T.Helper()
@@ -220,6 +206,20 @@ func (m *MockClient) OSUser() sdk.OSUserClient {
 func (mr *MockClientMockRecorder) OSUser() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OSUser", reflect.TypeOf((*MockClient)(nil).OSUser))
+}
+
+// PeeringGroups mocks base method.
+func (m *MockClient) PeeringGroups() sdk.PeeringGroupClient {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PeeringGroups")
+	ret0, _ := ret[0].(sdk.PeeringGroupClient)
+	return ret0
+}
+
+// PeeringGroups indicates an expected call of PeeringGroups.
+func (mr *MockClientMockRecorder) PeeringGroups() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PeeringGroups", reflect.TypeOf((*MockClient)(nil).PeeringGroups))
 }
 
 // PortForward mocks base method.

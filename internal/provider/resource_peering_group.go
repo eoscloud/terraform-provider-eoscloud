@@ -15,14 +15,14 @@ import (
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
 )
 
-var _ resource.Resource = &networkPeeringResource{}
-var _ resource.ResourceWithImportState = &networkPeeringResource{}
+var _ resource.Resource = &peeringGroupResource{}
+var _ resource.ResourceWithImportState = &peeringGroupResource{}
 
-type networkPeeringResource struct {
+type peeringGroupResource struct {
 	client sdk.Client
 }
 
-type networkPeeringResourceModel struct {
+type peeringGroupResourceModel struct {
 	ID          types.String `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
 	Description types.String `tfsdk:"description"`
@@ -33,17 +33,17 @@ type networkPeeringResourceModel struct {
 	UpdatedAt   types.String `tfsdk:"updated_at"`
 }
 
-func NewNetworkPeeringResource() resource.Resource {
-	return &networkPeeringResource{}
+func NewPeeringGroupResource() resource.Resource {
+	return &peeringGroupResource{}
 }
 
-func (r *networkPeeringResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_network_peering"
+func (r *peeringGroupResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_peering_group"
 }
 
-func (r *networkPeeringResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *peeringGroupResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages an eos cloud network peering.",
+		Description: "Manages an eos cloud peering group.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed: true,
@@ -53,16 +53,16 @@ func (r *networkPeeringResource) Schema(_ context.Context, _ resource.SchemaRequ
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "Name of the network peering.",
+				Description: "Name of the peering group.",
 			},
 			"description": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "Description of the network peering.",
+				Description: "Description of the peering group.",
 			},
 			"district_id": schema.StringAttribute{
 				Required:    true,
-				Description: "ID of the district the network peering belongs to.",
+				Description: "ID of the district the peering group belongs to.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -92,7 +92,7 @@ func (r *networkPeeringResource) Schema(_ context.Context, _ resource.SchemaRequ
 	}
 }
 
-func (r *networkPeeringResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *peeringGroupResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -104,8 +104,8 @@ func (r *networkPeeringResource) Configure(_ context.Context, req resource.Confi
 	r.client = client
 }
 
-func (r *networkPeeringResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan networkPeeringResourceModel
+func (r *peeringGroupResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan peeringGroupResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -117,45 +117,35 @@ func (r *networkPeeringResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	grp, err := r.client.NetworkPeerings().Create(ctx, &model.NetworkPeeringRequest{
+	grp, err := r.client.PeeringGroups().Create(ctx, &model.PeeringGroupRequest{
 		Name:        plan.Name.ValueString(),
 		Description: optionalStringPtr(plan.Description),
 		DistrictID:  plan.DistrictID.ValueString(),
+		NetworkIds:  networkIDs,
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Error creating network peering", err.Error())
+		resp.Diagnostics.AddError("Error creating peering group", err.Error())
 		return
 	}
 
-	if err := r.waitNetworkPeeringReady(ctx, grp.ID); err != nil {
-		resp.Diagnostics.AddError("Error waiting for network peering to be ready", err.Error())
+	if err := r.waitPeeringGroupReady(ctx, grp.ID); err != nil {
+		resp.Diagnostics.AddError("Error waiting for peering group to be ready", err.Error())
 		return
 	}
 
-	for _, networkID := range networkIDs {
-		if _, err := r.client.NetworkPeerings().AddMember(ctx, &grp.ID, &model.NetworkPeeringMemberRequest{Network: networkID}); err != nil {
-			resp.Diagnostics.AddError("Error adding network to network peering", err.Error())
-			return
-		}
-		if err := r.waitNetworkPeeringReady(ctx, grp.ID); err != nil {
-			resp.Diagnostics.AddError("Error waiting for network peering to be ready", err.Error())
-			return
-		}
-	}
-
-	grp2, err := r.client.NetworkPeerings().Get(ctx, grp.ID, nil)
+	grp2, err := r.client.PeeringGroups().Get(ctx, grp.ID, nil)
 	if err != nil {
-		resp.Diagnostics.AddError("Error reading network peering after creation", err.Error())
+		resp.Diagnostics.AddError("Error reading peering group after creation", err.Error())
 		return
 	}
 
-	resp.Diagnostics.Append(networkPeeringToModel(ctx, grp2, &plan)...)
+	resp.Diagnostics.Append(peeringGroupToModel(ctx, grp2, &plan)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
-func (r *networkPeeringResource) waitNetworkPeeringReady(ctx context.Context, id string) error {
+func (r *peeringGroupResource) waitPeeringGroupReady(ctx context.Context, id string) error {
 	return waitForStatus(ctx, id, func(ctx context.Context, id string) (string, bool, error) {
-		g, e := r.client.NetworkPeerings().Get(ctx, id, nil)
+		g, e := r.client.PeeringGroups().Get(ctx, id, nil)
 		if e != nil {
 			return "", false, e
 		}
@@ -166,20 +156,20 @@ func (r *networkPeeringResource) waitNetworkPeeringReady(ctx context.Context, id
 	}, string(model.StatusReady))
 }
 
-func (r *networkPeeringResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var state networkPeeringResourceModel
+func (r *peeringGroupResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state peeringGroupResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	grp, err := r.client.NetworkPeerings().Get(ctx, state.ID.ValueString(), nil)
+	grp, err := r.client.PeeringGroups().Get(ctx, state.ID.ValueString(), nil)
 	if err != nil {
 		if isNotFound(err) {
 			resp.State.RemoveResource(ctx)
 			return
 		}
-		resp.Diagnostics.AddError("Error reading network peering", err.Error())
+		resp.Diagnostics.AddError("Error reading peering group", err.Error())
 		return
 	}
 	if grp == nil {
@@ -187,18 +177,18 @@ func (r *networkPeeringResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	resp.Diagnostics.Append(networkPeeringToModel(ctx, grp, &state)...)
+	resp.Diagnostics.Append(peeringGroupToModel(ctx, grp, &state)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-func (r *networkPeeringResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan networkPeeringResourceModel
+func (r *peeringGroupResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan peeringGroupResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	var state networkPeeringResourceModel
+	var state peeringGroupResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -217,17 +207,17 @@ func (r *networkPeeringResource) Update(ctx context.Context, req resource.Update
 
 	id := state.ID.ValueString()
 
-	grp, err := r.client.NetworkPeerings().UpdatePartial(ctx, id, &model.PatchedNetworkPeeringRequest{
+	grp, err := r.client.PeeringGroups().UpdatePartial(ctx, id, &model.PatchedPeeringGroupRequest{
 		Name:        plan.Name.ValueString(),
 		Description: optionalStringPtr(plan.Description),
 	})
 	if err != nil {
-		resp.Diagnostics.AddError("Error updating network peering", err.Error())
+		resp.Diagnostics.AddError("Error updating peering group", err.Error())
 		return
 	}
 
-	if err := r.waitNetworkPeeringReady(ctx, grp.ID); err != nil {
-		resp.Diagnostics.AddError("Error waiting for network peering update", err.Error())
+	if err := r.waitPeeringGroupReady(ctx, grp.ID); err != nil {
+		resp.Diagnostics.AddError("Error waiting for peering group update", err.Error())
 		return
 	}
 
@@ -238,59 +228,59 @@ func (r *networkPeeringResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	grp2, err := r.client.NetworkPeerings().Get(ctx, id, nil)
+	grp2, err := r.client.PeeringGroups().Get(ctx, id, nil)
 	if err != nil {
-		resp.Diagnostics.AddError("Error reading network peering after update", err.Error())
+		resp.Diagnostics.AddError("Error reading peering group after update", err.Error())
 		return
 	}
 
-	resp.Diagnostics.Append(networkPeeringToModel(ctx, grp2, &plan)...)
+	resp.Diagnostics.Append(peeringGroupToModel(ctx, grp2, &plan)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
 // syncMembers removes and adds the given networks one at a time, waiting for the
 // peering to become ready after each change. On failure it returns the error
 // summary to report together with the error.
-func (r *networkPeeringResource) syncMembers(ctx context.Context, id string, toRemove, toAdd []string) (string, error) {
+func (r *peeringGroupResource) syncMembers(ctx context.Context, id string, toRemove, toAdd []string) (string, error) {
 	for _, networkID := range toRemove {
-		if _, err := r.client.NetworkPeerings().RemoveMember(ctx, &id, &model.NetworkPeeringMemberRequest{Network: networkID}); err != nil {
-			return "Error removing network from network peering", err
+		if _, err := r.client.PeeringGroups().RemoveMember(ctx, &id, &model.PeeringGroupMemberRequest{Network: networkID}); err != nil {
+			return "Error removing network from peering group", err
 		}
-		if err := r.waitNetworkPeeringReady(ctx, id); err != nil {
-			return "Error waiting for network peering update", err
+		if err := r.waitPeeringGroupReady(ctx, id); err != nil {
+			return "Error waiting for peering group update", err
 		}
 	}
 
 	for _, networkID := range toAdd {
-		if _, err := r.client.NetworkPeerings().AddMember(ctx, &id, &model.NetworkPeeringMemberRequest{Network: networkID}); err != nil {
-			return "Error adding network to network peering", err
+		if _, err := r.client.PeeringGroups().AddMember(ctx, &id, &model.PeeringGroupMemberRequest{Network: networkID}); err != nil {
+			return "Error adding network to peering group", err
 		}
-		if err := r.waitNetworkPeeringReady(ctx, id); err != nil {
-			return "Error waiting for network peering update", err
+		if err := r.waitPeeringGroupReady(ctx, id); err != nil {
+			return "Error waiting for peering group update", err
 		}
 	}
 
 	return "", nil
 }
 
-func (r *networkPeeringResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state networkPeeringResourceModel
+func (r *peeringGroupResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state peeringGroupResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	id := state.ID.ValueString()
-	if err := r.client.NetworkPeerings().Delete(ctx, id); err != nil {
+	if err := r.client.PeeringGroups().Delete(ctx, id); err != nil {
 		if isNotFound(err) {
 			return
 		}
-		resp.Diagnostics.AddError("Error deleting network peering", err.Error())
+		resp.Diagnostics.AddError("Error deleting peering group", err.Error())
 		return
 	}
 
 	getter := func(ctx context.Context, id string) (string, bool, error) {
-		g, e := r.client.NetworkPeerings().Get(ctx, id, nil)
+		g, e := r.client.PeeringGroups().Get(ctx, id, nil)
 		if e != nil {
 			if isNotFound(e) {
 				return "", false, nil
@@ -303,15 +293,15 @@ func (r *networkPeeringResource) Delete(ctx context.Context, req resource.Delete
 		return string(g.Status), true, nil
 	}
 	if err := waitForStatus(ctx, id, getter, "deleted"); err != nil {
-		resp.Diagnostics.AddError("Error waiting for network peering to be deleted", err.Error())
+		resp.Diagnostics.AddError("Error waiting for peering group to be deleted", err.Error())
 	}
 }
 
-func (r *networkPeeringResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *peeringGroupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func networkPeeringToModel(ctx context.Context, g *model.NetworkPeering, m *networkPeeringResourceModel) diag.Diagnostics {
+func peeringGroupToModel(ctx context.Context, g *model.PeeringGroup, m *peeringGroupResourceModel) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	m.ID = types.StringValue(g.ID)

@@ -323,8 +323,8 @@ func (p *EoscloudProvider) Resources(ctx context.Context) []func() resource.Reso
 	if loadBalancerEnabled(ctx) {
 		resources = append(resources, NewLoadBalancerResource)
 	}
-	if networkPeeringsEnabled(ctx) {
-		resources = append(resources, NewNetworkPeeringResource)
+	if peeringGroupsEnabled(ctx) {
+		resources = append(resources, NewPeeringGroupResource)
 	}
 	return resources
 }

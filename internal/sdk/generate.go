@@ -18,7 +18,7 @@ package sdk
 //go:generate go tool mockgen -source=member.go       -destination=mocks/member_mock.go       -package=mocks
 //go:generate go tool mockgen -source=realm.go        -destination=mocks/realm_mock.go        -package=mocks
 //go:generate go tool mockgen -source=network.go      -destination=mocks/network_mock.go      -package=mocks
-//go:generate go tool mockgen -source=network_peering.go -destination=mocks/network_peering_mock.go -package=mocks
+//go:generate go tool mockgen -source=peering_group.go -destination=mocks/peering_group_mock.go -package=mocks
 //go:generate go tool mockgen -source=os_bucket.go    -destination=mocks/os_bucket_mock.go    -package=mocks
 //go:generate go tool mockgen -source=os_district.go  -destination=mocks/os_district_mock.go  -package=mocks
 //go:generate go tool mockgen -source=os_user.go      -destination=mocks/os_user_mock.go      -package=mocks

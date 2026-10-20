@@ -37,8 +37,8 @@ func (a *clientAdapter) OSProduct() OSProductClient     { return a.c.ObjectStora
 func (a *clientAdapter) LoadBalancer() LoadBalancerClient {
 	return a.c.Compute.LoadBalancer
 }
-func (a *clientAdapter) NetworkPeerings() NetworkPeeringClient {
-	return a.c.Compute.NetworkPeering
+func (a *clientAdapter) PeeringGroups() PeeringGroupClient {
+	return a.c.Compute.PeeringGroup
 }
 
 func (a *clientAdapter) Realm() RealmClient   { return a.c.Organization.Realm }

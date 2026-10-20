@@ -10,7 +10,7 @@ require (
 	github.com/onsi/ginkgo/v2 v2.33.0
 	github.com/onsi/gomega v1.44.0
 	github.com/open-feature/go-sdk v1.19.0
-	go.eoscloud.io/go-eoscloud v0.1.0
+	go.eoscloud.io/go-eoscloud v0.1.2
 	go.uber.org/mock v0.6.0
 	golang.org/x/oauth2 v0.37.0
 )
