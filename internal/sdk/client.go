@@ -19,7 +19,7 @@ type Client interface {
 	District() DistrictClient
 	Product() ProductClient
 	VMGroups() VMGroupClient
-	NetworkPeerings() NetworkPeeringClient
+	PeeringGroups() PeeringGroupClient
 
 	// Object storage resources
 	OSUser() OSUserClient

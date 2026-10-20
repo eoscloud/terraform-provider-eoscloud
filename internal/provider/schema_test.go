@@ -52,7 +52,7 @@ var _ = Describe("EoscloudProvider", func() {
 	})
 
 	Describe("Resources", func() {
-		It("returns 17 resource factories by default (load-balancer and network-peering features behind disabled feature flags)", func() {
+		It("returns 17 resource factories by default (load-balancer and peering-group features behind disabled feature flags)", func() {
 			Expect(p.Resources(ctx)).To(HaveLen(17))
 		})
 
@@ -61,14 +61,14 @@ var _ = Describe("EoscloudProvider", func() {
 			Expect(p.Resources(ctx)).To(HaveLen(18))
 		})
 
-		It("returns 18 resource factories when the network-peering feature flag is enabled", func() {
-			GinkgoT().Setenv(networkPeeringsEnvVar, "true")
+		It("returns 18 resource factories when the peering-group feature flag is enabled", func() {
+			GinkgoT().Setenv(peeringGroupsEnvVar, "true")
 			Expect(p.Resources(ctx)).To(HaveLen(18))
 		})
 
 		It("returns 19 resource factories when all feature flags are enabled", func() {
 			GinkgoT().Setenv(loadBalancerEnvVar, "true")
-			GinkgoT().Setenv(networkPeeringsEnvVar, "true")
+			GinkgoT().Setenv(peeringGroupsEnvVar, "true")
 			Expect(p.Resources(ctx)).To(HaveLen(19))
 		})
 	})
@@ -388,11 +388,11 @@ var _ = Describe("vmGroupResource", func() {
 	It("configures correctly", func() { testResourceConfigure(r) })
 })
 
-var _ = Describe("networkPeeringResource", func() {
-	r := NewNetworkPeeringResource()
+var _ = Describe("peeringGroupResource", func() {
+	r := NewPeeringGroupResource()
 
 	It("has correct schema and metadata", func() {
-		attrs := testResourceSchemaAndMeta(r, "network_peering")
+		attrs := testResourceSchemaAndMeta(r, "peering_group")
 		Expect(attrs).To(HaveKey("id"))
 		Expect(attrs).To(HaveKey("name"))
 		Expect(attrs).To(HaveKey("description"))

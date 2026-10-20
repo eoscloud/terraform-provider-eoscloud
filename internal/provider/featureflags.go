@@ -13,14 +13,14 @@ const loadBalancerFlagKey = "features.compute.loadbalancer"
 
 const loadBalancerEnvVar = "EOS_FEATURES_COMPUTE_LOADBALANCER"
 
-const networkPeeringsFlagKey = "features.compute.network.peering"
+const peeringGroupsFlagKey = "features.compute.network.peering"
 
-const networkPeeringsEnvVar = "EOS_FEATURES_COMPUTE_NETWORK_PEERING"
+const peeringGroupsEnvVar = "EOS_FEATURES_COMPUTE_NETWORK_PEERING"
 
 func init() {
 	err := openfeature.SetProviderAndWait(featureflag.NewEnvProvider(map[string]string{
-		loadBalancerFlagKey:    loadBalancerEnvVar,
-		networkPeeringsFlagKey: networkPeeringsEnvVar,
+		loadBalancerFlagKey:  loadBalancerEnvVar,
+		peeringGroupsFlagKey: peeringGroupsEnvVar,
 	}))
 	if err != nil {
 		panic(err)
@@ -35,7 +35,7 @@ func loadBalancerEnabled(ctx context.Context) bool {
 	return enabled
 }
 
-func networkPeeringsEnabled(ctx context.Context) bool {
-	enabled, _ := featureFlagClient.BooleanValue(ctx, networkPeeringsFlagKey, false, openfeature.EvaluationContext{})
+func peeringGroupsEnabled(ctx context.Context) bool {
+	enabled, _ := featureFlagClient.BooleanValue(ctx, peeringGroupsFlagKey, false, openfeature.EvaluationContext{})
 	return enabled
 }
