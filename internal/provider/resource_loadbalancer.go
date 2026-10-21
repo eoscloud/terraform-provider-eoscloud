@@ -19,7 +19,6 @@ import (
 var _ resource.Resource = &loadBalancerResource{}
 var _ resource.ResourceWithImportState = &loadBalancerResource{}
 
-// loadBalancerResource is only registered when the load-balancer flag is enabled (see featureflags.go).
 type loadBalancerResource struct {
 	client sdk.Client
 }

@@ -52,23 +52,7 @@ var _ = Describe("EoscloudProvider", func() {
 	})
 
 	Describe("Resources", func() {
-		It("returns 17 resource factories by default (load-balancer and peering-group features behind disabled feature flags)", func() {
-			Expect(p.Resources(ctx)).To(HaveLen(17))
-		})
-
-		It("returns 18 resource factories when the load-balancer feature flag is enabled", func() {
-			GinkgoT().Setenv(loadBalancerEnvVar, "true")
-			Expect(p.Resources(ctx)).To(HaveLen(18))
-		})
-
-		It("returns 18 resource factories when the peering-group feature flag is enabled", func() {
-			GinkgoT().Setenv(peeringGroupsEnvVar, "true")
-			Expect(p.Resources(ctx)).To(HaveLen(18))
-		})
-
-		It("returns 19 resource factories when all feature flags are enabled", func() {
-			GinkgoT().Setenv(loadBalancerEnvVar, "true")
-			GinkgoT().Setenv(peeringGroupsEnvVar, "true")
+		It("returns 19 resource factories", func() {
 			Expect(p.Resources(ctx)).To(HaveLen(19))
 		})
 	})
