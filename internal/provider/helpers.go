@@ -31,6 +31,23 @@ func listToStrings(ctx context.Context, list types.List) ([]string, diag.Diagnos
 	return strs, diags
 }
 
+func stringsToSet(_ context.Context, strs []string) (types.Set, diag.Diagnostics) {
+	elems := make([]attr.Value, len(strs))
+	for i, s := range strs {
+		elems[i] = types.StringValue(s)
+	}
+	return types.SetValue(types.StringType, elems)
+}
+
+func setToStrings(ctx context.Context, set types.Set) ([]string, diag.Diagnostics) {
+	if set.IsNull() || set.IsUnknown() {
+		return nil, nil
+	}
+	var strs []string
+	diags := set.ElementsAs(ctx, &strs, false)
+	return strs, diags
+}
+
 // listToStringsPtr distinguishes an unset list (nil pointer, omitted from the
 // request so the API leaves the field untouched) from an explicitly empty one
 // (pointer to an empty, non-nil slice, sent as [] so the API clears the field).

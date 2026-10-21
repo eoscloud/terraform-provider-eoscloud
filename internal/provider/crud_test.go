@@ -782,14 +782,14 @@ var _ = Describe("peeringGroupResource CRUD", func() {
 		return &peeringGroupResourceModel{
 			ID: types.StringValue(id), Name: types.StringNull(),
 			Description: types.StringNull(), DistrictID: types.StringNull(),
-			NetworkIds: types.ListNull(types.StringType),
+			NetworkIds: types.SetNull(types.StringType),
 			Status:     types.StringNull(),
 			CreatedAt:  types.StringNull(), UpdatedAt: types.StringNull(),
 		}
 	}
 
 	It("Create stores state", func() {
-		networkIDs, _ := stringsToList(ctx, []string{"net-1", "net-2"})
+		networkIDs, _ := stringsToSet(ctx, []string{"net-1", "net-2"})
 		plan := makePlan(ctx, sch, &peeringGroupResourceModel{
 			Name: types.StringValue("test-peering-group"), Description: types.StringNull(),
 			DistrictID: types.StringValue("district-1"),
@@ -800,7 +800,7 @@ var _ = Describe("peeringGroupResource CRUD", func() {
 		resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch.Schema}}
 		r.Create(ctx, resource.CreateRequest{Plan: plan}, resp)
 		Expect(resp.Diagnostics).To(BeEmpty())
-		Expect(createBody).To(HaveKeyWithValue("network_ids", []any{"net-1", "net-2"}))
+		Expect(createBody).To(HaveKeyWithValue("network_ids", ConsistOf("net-1", "net-2")))
 		Expect(addMemberCalls).To(BeZero())
 	})
 
@@ -820,7 +820,7 @@ var _ = Describe("peeringGroupResource CRUD", func() {
 	})
 
 	It("Update stores updated state", func() {
-		networkIDs, _ := stringsToList(ctx, []string{"net-1", "net-2"})
+		networkIDs, _ := stringsToSet(ctx, []string{"net-1", "net-2"})
 		m := &peeringGroupResourceModel{
 			ID: types.StringValue("npeer-1"), Name: types.StringValue("test-peering-group"),
 			Description: types.StringNull(), DistrictID: types.StringValue("district-1"),
@@ -837,7 +837,7 @@ var _ = Describe("peeringGroupResource CRUD", func() {
 	})
 
 	It("Update adds and removes members", func() {
-		stateNetworkIDs, _ := stringsToList(ctx, []string{"net-1", "net-2"})
+		stateNetworkIDs, _ := stringsToSet(ctx, []string{"net-1", "net-2"})
 		stateModel := &peeringGroupResourceModel{
 			ID: types.StringValue("npeer-1"), Name: types.StringValue("test-peering-group"),
 			Description: types.StringNull(), DistrictID: types.StringValue("district-1"),
@@ -846,7 +846,7 @@ var _ = Describe("peeringGroupResource CRUD", func() {
 			CreatedAt:  types.StringValue("2024-01-01T00:00:00Z"),
 			UpdatedAt:  types.StringValue("2024-01-01T00:00:00Z"),
 		}
-		planNetworkIDs, _ := stringsToList(ctx, []string{"net-2", "net-3"})
+		planNetworkIDs, _ := stringsToSet(ctx, []string{"net-2", "net-3"})
 		planModel := &peeringGroupResourceModel{
 			ID: types.StringValue("npeer-1"), Name: types.StringValue("test-peering-group"),
 			Description: types.StringNull(), DistrictID: types.StringValue("district-1"),
@@ -866,6 +866,125 @@ var _ = Describe("peeringGroupResource CRUD", func() {
 		state := makeState(ctx, sch, nullPeeringGroupState("npeer-1"))
 		resp := &resource.DeleteResponse{}
 		r.Delete(ctx, resource.DeleteRequest{State: state}, resp)
+		Expect(resp.Diagnostics).To(BeEmpty())
+	})
+
+	It("Create accepts members returned in a different order than planned", func() {
+		reordered := fixedPeeringGroup
+		reordered.NetworkIds = []string{"net-2", "net-1"}
+		rj, _ := json.Marshal(reordered)
+		mux2 := http.NewServeMux()
+		mux2.HandleFunc("POST /v1/test-realm/peering-groups/", func(w http.ResponseWriter, _ *http.Request) {
+			respondJSON(w, http.StatusCreated, json.RawMessage(rj))
+		})
+		mux2.HandleFunc("GET /v1/test-realm/peering-groups/{id}/", func(w http.ResponseWriter, _ *http.Request) {
+			respondJSON(w, http.StatusOK, json.RawMessage(rj))
+		})
+		svr2 := httptest.NewServer(mux2)
+		defer svr2.Close()
+		r2 := NewPeeringGroupResource().(*peeringGroupResource)
+		r2.client = newClientFromURL(svr2.URL)
+
+		networkIDs, _ := stringsToSet(ctx, []string{"net-1", "net-2"})
+		plan := makePlan(ctx, sch, &peeringGroupResourceModel{
+			Name: types.StringValue("test-peering-group"), Description: types.StringNull(),
+			DistrictID: types.StringValue("district-1"),
+			NetworkIds: networkIDs,
+			ID:         types.StringNull(), Status: types.StringNull(),
+			CreatedAt: types.StringNull(), UpdatedAt: types.StringNull(),
+		})
+		resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch.Schema}}
+		r2.Create(ctx, resource.CreateRequest{Plan: plan}, resp)
+		Expect(resp.Diagnostics).To(BeEmpty())
+
+		var got peeringGroupResourceModel
+		resp.State.Get(ctx, &got) //nolint:errcheck
+		Expect(got.NetworkIds.Equal(networkIDs)).To(BeTrue())
+	})
+
+	Describe("Delete with member networks", func() {
+		var (
+			members       []string
+			removed       []string
+			deleteRefused bool
+			r2            *peeringGroupResource
+			svr2          *httptest.Server
+		)
+
+		BeforeEach(func() {
+			members = []string{"net-1", "net-2"}
+			removed = nil
+			deleteRefused = false
+			deleted := false
+
+			current := func() []byte {
+				g := fixedPeeringGroup
+				g.NetworkIds = members
+				b, _ := json.Marshal(g)
+				return b
+			}
+			mux2 := http.NewServeMux()
+			mux2.HandleFunc("GET /v1/test-realm/peering-groups/{id}/", func(w http.ResponseWriter, _ *http.Request) {
+				if deleted {
+					respondJSON(w, http.StatusNotFound, commonmodel.APIError{Type: "not_found"})
+					return
+				}
+				respondJSON(w, http.StatusOK, json.RawMessage(current()))
+			})
+			mux2.HandleFunc("POST /v1/test-realm/peering-groups/{id}/:remove-member", func(w http.ResponseWriter, req *http.Request) {
+				var body model.PeeringGroupMemberRequest
+				json.NewDecoder(req.Body).Decode(&body) //nolint:errcheck
+				removed = append(removed, body.Network)
+				var rest []string
+				for _, m := range members {
+					if m != body.Network {
+						rest = append(rest, m)
+					}
+				}
+				members = rest
+				respondJSON(w, http.StatusOK, json.RawMessage(current()))
+			})
+			// Mirror the API: a group that still has members cannot be deleted.
+			mux2.HandleFunc("DELETE /v1/test-realm/peering-groups/{id}/", func(w http.ResponseWriter, _ *http.Request) {
+				if len(members) > 0 {
+					deleteRefused = true
+					respondJSON(w, http.StatusConflict, commonmodel.APIError{Type: "conflict"})
+					return
+				}
+				deleted = true
+				w.WriteHeader(http.StatusNoContent)
+			})
+			svr2 = httptest.NewServer(mux2)
+			r2 = NewPeeringGroupResource().(*peeringGroupResource)
+			r2.client = newClientFromURL(svr2.URL)
+		})
+
+		AfterEach(func() { svr2.Close() })
+
+		It("removes all live members before deleting", func() {
+			// State only knows net-1; net-2 was added outside Terraform.
+			stateModel := nullPeeringGroupState("npeer-1")
+			stateModel.NetworkIds, _ = stringsToSet(ctx, []string{"net-1"})
+			resp := &resource.DeleteResponse{}
+			r2.Delete(ctx, resource.DeleteRequest{State: makeState(ctx, sch, stateModel)}, resp)
+			Expect(resp.Diagnostics).To(BeEmpty())
+			Expect(removed).To(ConsistOf("net-1", "net-2"))
+			Expect(deleteRefused).To(BeFalse())
+		})
+
+		It("deletes directly when the group has no members", func() {
+			members = nil
+			resp := &resource.DeleteResponse{}
+			r2.Delete(ctx, resource.DeleteRequest{State: makeState(ctx, sch, nullPeeringGroupState("npeer-1"))}, resp)
+			Expect(resp.Diagnostics).To(BeEmpty())
+			Expect(removed).To(BeEmpty())
+		})
+	})
+
+	It("Delete is a no-op when the group is already gone", func() {
+		peeringGroupDeleted = true
+		resp := &resource.DeleteResponse{}
+		r.Delete(ctx, resource.DeleteRequest{State: makeState(ctx, sch, nullPeeringGroupState("npeer-1"))}, resp)
 		Expect(resp.Diagnostics).To(BeEmpty())
 	})
 
