@@ -300,8 +300,8 @@ func loadDeviceFlowTokenSource(ctx context.Context, keyringService, tokenStoreDi
 	return oauth2.ReuseTokenSource(&tok, conf.TokenSource(ctx, &tok)), nil
 }
 
-func (p *EoscloudProvider) Resources(ctx context.Context) []func() resource.Resource {
-	resources := []func() resource.Resource{
+func (p *EoscloudProvider) Resources(_ context.Context) []func() resource.Resource {
+	return []func() resource.Resource{
 		NewNetworkResource,
 		NewACLResource,
 		NewACLRuleResource,
@@ -319,14 +319,9 @@ func (p *EoscloudProvider) Resources(ctx context.Context) []func() resource.Reso
 		NewMemberResource,
 		NewClientCredentialResource,
 		NewVMGroupResource,
+		NewLoadBalancerResource,
+		NewPeeringGroupResource,
 	}
-	if loadBalancerEnabled(ctx) {
-		resources = append(resources, NewLoadBalancerResource)
-	}
-	if peeringGroupsEnabled(ctx) {
-		resources = append(resources, NewPeeringGroupResource)
-	}
-	return resources
 }
 
 func (p *EoscloudProvider) DataSources(_ context.Context) []func() datasource.DataSource {
