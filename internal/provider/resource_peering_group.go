@@ -27,7 +27,7 @@ type peeringGroupResourceModel struct {
 	Name        types.String `tfsdk:"name"`
 	Description types.String `tfsdk:"description"`
 	DistrictID  types.String `tfsdk:"district_id"`
-	NetworkIds  types.List   `tfsdk:"network_ids"`
+	NetworkIds  types.Set    `tfsdk:"network_ids"`
 	Status      types.String `tfsdk:"status"`
 	CreatedAt   types.String `tfsdk:"created_at"`
 	UpdatedAt   types.String `tfsdk:"updated_at"`
@@ -67,7 +67,8 @@ func (r *peeringGroupResource) Schema(_ context.Context, _ resource.SchemaReques
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
-			"network_ids": schema.ListAttribute{
+			// A set, because the API returns members in no particular order.
+			"network_ids": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
@@ -111,7 +112,7 @@ func (r *peeringGroupResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	networkIDs, diags := listToStrings(ctx, plan.NetworkIds)
+	networkIDs, diags := setToStrings(ctx, plan.NetworkIds)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -194,12 +195,12 @@ func (r *peeringGroupResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	planNetworkIDs, diags := listToStrings(ctx, plan.NetworkIds)
+	planNetworkIDs, diags := setToStrings(ctx, plan.NetworkIds)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	stateNetworkIDs, diags := listToStrings(ctx, state.NetworkIds)
+	stateNetworkIDs, diags := setToStrings(ctx, state.NetworkIds)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -271,30 +272,38 @@ func (r *peeringGroupResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	id := state.ID.ValueString()
-	if err := r.client.PeeringGroups().Delete(ctx, id); err != nil {
+
+	// The API refuses to delete a group that still has members, so remove
+	// them first. Use the live member list, not state, to also catch members
+	// added outside Terraform.
+	grp, err := r.client.PeeringGroups().Get(ctx, id, nil)
+	if err != nil {
 		if isNotFound(err) {
 			return
 		}
-		resp.Diagnostics.AddError("Error deleting peering group", err.Error())
+		resp.Diagnostics.AddError("Error reading peering group before deletion", err.Error())
+		return
+	}
+	if grp == nil {
+		return
+	}
+	if summary, err := r.syncMembers(ctx, id, grp.NetworkIds, nil); err != nil {
+		resp.Diagnostics.AddError(summary, err.Error())
 		return
 	}
 
-	getter := func(ctx context.Context, id string) (string, bool, error) {
-		g, e := r.client.PeeringGroups().Get(ctx, id, nil)
-		if e != nil {
-			if isNotFound(e) {
-				return "", false, nil
-			}
-			return "", false, e
-		}
-		if g == nil {
-			return "", false, nil
-		}
-		return string(g.Status), true, nil
-	}
-	if err := waitForStatus(ctx, id, getter, "deleted"); err != nil {
-		resp.Diagnostics.AddError("Error waiting for peering group to be deleted", err.Error())
-	}
+	resp.Diagnostics.Append(deleteAndWait(
+		ctx,
+		id,
+		"peering group",
+		r.client.PeeringGroups().Delete,
+		r.statusGetter,
+	)...)
+}
+
+func (r *peeringGroupResource) statusGetter(ctx context.Context, id string) (string, bool, error) {
+	g, e := r.client.PeeringGroups().Get(ctx, id, nil)
+	return waitGetterResult(g, e, func(g *model.PeeringGroup) string { return string(g.Status) })
 }
 
 func (r *peeringGroupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -316,7 +325,7 @@ func peeringGroupToModel(ctx context.Context, g *model.PeeringGroup, m *peeringG
 	m.CreatedAt = types.StringValue(g.CreatedAt.Format(time.RFC3339))
 	m.UpdatedAt = types.StringValue(g.UpdatedAt.Format(time.RFC3339))
 
-	networkIDs, d := stringsToList(ctx, g.NetworkIds)
+	networkIDs, d := stringsToSet(ctx, g.NetworkIds)
 	diags.Append(d...)
 	m.NetworkIds = networkIDs
 
