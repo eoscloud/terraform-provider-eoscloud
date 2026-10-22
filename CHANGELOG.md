@@ -1,3 +1,13 @@
+# [0.12.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.11.2...v0.12.0) - 2026-10-22
+
+### 🚀 Features
+
+- _(compute)_ Load balancer and peering groups general availibility (#5) [_(a790c13)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/a790c13ba82c28ff73af6f4cf7f80fda659361aa)
+
+### 🐛 Bug Fixes
+
+- _(compute)_ correct provider usage (#6) [_(7e1fc0b)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/7e1fc0b46d6da0c02ed3c28e2be5b60ed462159a)
+
 # [0.11.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.11.1...v0.11.2) - 2026-10-20
 
 ### 🐛 Bug Fixes
