@@ -552,52 +552,95 @@ var _ = Describe("productAPIToModel", func() {
 	ctx := context.Background()
 
 	It("maps all fields with product_data", func() {
-		rawData := json.RawMessage(`{"cpu":4,"ram":8}`)
-		p := &model.Product{
+		p := productBase{
 			ID:                  "prod-1",
 			Name:                "Standard",
 			Description:         "A standard product",
-			Kind:                "compute",
-			Unit:                "hour",
+			Unit:                "minutes",
 			Weight:              10,
 			MicroCreditsPerUnit: 500,
 			Active:              true,
 			BlockIds:            []string{"block-1", "block-2"},
-			ProductData:         rawData,
 		}
-		m, diags := productAPIToModel(ctx, p)
+		m, diags := productAPIToModel(ctx, p, model.KindVM, map[string]any{"cpu_count": 4, "ram_size": 8})
 		Expect(diags).To(BeEmpty())
 		Expect(m.ID.ValueString()).To(Equal("prod-1"))
 		Expect(m.Name.ValueString()).To(Equal("Standard"))
 		Expect(m.Description.ValueString()).To(Equal("A standard product"))
-		Expect(m.Kind.ValueString()).To(Equal("compute"))
-		Expect(m.Unit.ValueString()).To(Equal("hour"))
+		Expect(m.Kind.ValueString()).To(Equal("vm"))
+		Expect(m.Unit.ValueString()).To(Equal("minutes"))
 		Expect(m.Weight.ValueInt64()).To(Equal(int64(10)))
 		Expect(m.MicroCreditsPerUnit.ValueInt64()).To(Equal(int64(500)))
 		Expect(m.Active.ValueBool()).To(BeTrue())
 		Expect(m.BlockIds.Elements()).To(HaveLen(2))
-		Expect(m.ProductData.ValueString()).To(Equal(`{"cpu":4,"ram":8}`))
+		Expect(m.ProductData.ValueString()).To(MatchJSON(`{"cpu_count":4,"ram_size":8}`))
 	})
 
 	It("maps empty product_data to empty string", func() {
-		p := &model.Product{ProductData: nil}
-		m, diags := productAPIToModel(ctx, p)
+		m, diags := productAPIToModel(ctx, productBase{}, model.KindIP, nil)
 		Expect(diags).To(BeEmpty())
 		Expect(m.ProductData.ValueString()).To(Equal(""))
 	})
 
 	It("maps empty block_ids to empty list", func() {
-		p := &model.Product{}
-		m, diags := productAPIToModel(ctx, p)
+		m, diags := productAPIToModel(ctx, productBase{}, model.KindVolume, nil)
 		Expect(diags).To(BeEmpty())
 		Expect(m.BlockIds.Elements()).To(BeEmpty())
 	})
 
 	It("maps active=false correctly", func() {
-		p := &model.Product{Active: false}
-		m, diags := productAPIToModel(ctx, p)
+		m, diags := productAPIToModel(ctx, productBase{Active: false}, model.KindLoadBalancer, nil)
 		Expect(diags).To(BeEmpty())
 		Expect(m.Active.ValueBool()).To(BeFalse())
+	})
+})
+
+// ─── typed compute product conversions ───────────────────────────────────────
+
+var _ = Describe("typed compute product conversions", func() {
+	ctx := context.Background()
+
+	It("maps VM product fields", func() {
+		m, diags := vmProductAPIToModel(ctx, &model.VMProduct{
+			ID: "vm-prod-1", Name: "d4", Active: true, BlockIds: []string{"block-1"},
+			Unit: model.UnitMinutes, Weight: 3, MicroCreditsPerUnit: 42,
+			Architecture: model.ArchitectureAmd64, Optimization: model.OptimizationGeneral,
+			CPUCount: 4, RAMSize: 8192, NICSpeed: 1000,
+		})
+		Expect(diags).To(BeEmpty())
+		Expect(m.ID.ValueString()).To(Equal("vm-prod-1"))
+		Expect(m.Unit.ValueString()).To(Equal("minutes"))
+		Expect(m.Architecture.ValueString()).To(Equal("amd64"))
+		Expect(m.Optimization.ValueString()).To(Equal("d"))
+		Expect(m.CPUCount.ValueInt64()).To(Equal(int64(4)))
+		Expect(m.RAMSize.ValueInt64()).To(Equal(int64(8192)))
+		Expect(m.NICSpeed.ValueInt64()).To(Equal(int64(1000)))
+		Expect(m.BlockIds.Elements()).To(HaveLen(1))
+	})
+
+	It("maps volume product fields", func() {
+		m, diags := volumeProductAPIToModel(ctx, &model.VolumeProduct{
+			ID: "vol-prod-1", StorageType: model.StorageTypePerformance, IOPSLimit: 5000,
+		})
+		Expect(diags).To(BeEmpty())
+		Expect(m.StorageType.ValueString()).To(Equal("performance"))
+		Expect(m.IOPSLimit.ValueInt64()).To(Equal(int64(5000)))
+		Expect(m.BlockIds.Elements()).To(BeEmpty())
+	})
+
+	It("maps public IP product fields", func() {
+		m, diags := publicIPProductAPIToModel(ctx, &model.PublicIPProduct{ID: "ip-prod-1", IPFamily: model.IpFamily6})
+		Expect(diags).To(BeEmpty())
+		Expect(m.ID.ValueString()).To(Equal("ip-prod-1"))
+		Expect(m.IPFamily.ValueInt64()).To(Equal(int64(6)))
+	})
+
+	It("maps load balancer product fields", func() {
+		m, diags := loadBalancerProductAPIToModel(ctx, &model.LoadBalancerProduct{ID: "lb-prod-1", Name: "lb", IPFamily: model.IpFamily4})
+		Expect(diags).To(BeEmpty())
+		Expect(m.ID.ValueString()).To(Equal("lb-prod-1"))
+		Expect(m.Name.ValueString()).To(Equal("lb"))
+		Expect(m.IPFamily.ValueInt64()).To(Equal(int64(4)))
 	})
 })
 

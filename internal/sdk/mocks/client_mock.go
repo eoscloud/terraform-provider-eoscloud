@@ -124,6 +124,20 @@ func (mr *MockClientMockRecorder) LoadBalancer() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoadBalancer", reflect.TypeOf((*MockClient)(nil).LoadBalancer))
 }
 
+// LoadBalancerProduct mocks base method.
+func (m *MockClient) LoadBalancerProduct() sdk.LoadBalancerProductClient {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LoadBalancerProduct")
+	ret0, _ := ret[0].(sdk.LoadBalancerProductClient)
+	return ret0
+}
+
+// LoadBalancerProduct indicates an expected call of LoadBalancerProduct.
+func (mr *MockClientMockRecorder) LoadBalancerProduct() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoadBalancerProduct", reflect.TypeOf((*MockClient)(nil).LoadBalancerProduct))
+}
+
 // Member mocks base method.
 func (m *MockClient) Member() sdk.MemberClient {
 	m.ctrl.T.Helper()
@@ -236,20 +250,6 @@ func (mr *MockClientMockRecorder) PortForward() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PortForward", reflect.TypeOf((*MockClient)(nil).PortForward))
 }
 
-// Product mocks base method.
-func (m *MockClient) Product() sdk.ProductClient {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Product")
-	ret0, _ := ret[0].(sdk.ProductClient)
-	return ret0
-}
-
-// Product indicates an expected call of Product.
-func (mr *MockClientMockRecorder) Product() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Product", reflect.TypeOf((*MockClient)(nil).Product))
-}
-
 // PublicIP mocks base method.
 func (m *MockClient) PublicIP() sdk.PublicIPClient {
 	m.ctrl.T.Helper()
@@ -262,6 +262,20 @@ func (m *MockClient) PublicIP() sdk.PublicIPClient {
 func (mr *MockClientMockRecorder) PublicIP() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicIP", reflect.TypeOf((*MockClient)(nil).PublicIP))
+}
+
+// PublicIPProduct mocks base method.
+func (m *MockClient) PublicIPProduct() sdk.PublicIPProductClient {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublicIPProduct")
+	ret0, _ := ret[0].(sdk.PublicIPProductClient)
+	return ret0
+}
+
+// PublicIPProduct indicates an expected call of PublicIPProduct.
+func (mr *MockClientMockRecorder) PublicIPProduct() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicIPProduct", reflect.TypeOf((*MockClient)(nil).PublicIPProduct))
 }
 
 // Realm mocks base method.
@@ -320,6 +334,20 @@ func (mr *MockClientMockRecorder) VMImage() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VMImage", reflect.TypeOf((*MockClient)(nil).VMImage))
 }
 
+// VMProduct mocks base method.
+func (m *MockClient) VMProduct() sdk.VMProductClient {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VMProduct")
+	ret0, _ := ret[0].(sdk.VMProductClient)
+	return ret0
+}
+
+// VMProduct indicates an expected call of VMProduct.
+func (mr *MockClientMockRecorder) VMProduct() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VMProduct", reflect.TypeOf((*MockClient)(nil).VMProduct))
+}
+
 // VMSnapshot mocks base method.
 func (m *MockClient) VMSnapshot() sdk.VMSnapshotClient {
 	m.ctrl.T.Helper()
@@ -360,4 +388,18 @@ func (m *MockClient) Volume() sdk.VolumeClient {
 func (mr *MockClientMockRecorder) Volume() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Volume", reflect.TypeOf((*MockClient)(nil).Volume))
+}
+
+// VolumeProduct mocks base method.
+func (m *MockClient) VolumeProduct() sdk.VolumeProductClient {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VolumeProduct")
+	ret0, _ := ret[0].(sdk.VolumeProductClient)
+	return ret0
+}
+
+// VolumeProduct indicates an expected call of VolumeProduct.
+func (mr *MockClientMockRecorder) VolumeProduct() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VolumeProduct", reflect.TypeOf((*MockClient)(nil).VolumeProduct))
 }

@@ -562,33 +562,63 @@ data "eoscloud_block" "example" {
 
 ---
 
-### `eoscloud_products`
+### `eoscloud_vm_products` / `eoscloud_vm_product`
 
-Lists all available compute products (VM sizes).
+Lists all VM products (sizes), or looks up a single one by ID.
+
+```hcl
+data "eoscloud_vm_products" "all" {}
+
+data "eoscloud_vm_product" "example" {
+  id = "product-id"
+}
+
+output "amd64_4cpu" {
+  value = [for p in data.eoscloud_vm_products.all.products : p.id if p.active && p.architecture == "amd64" && p.cpu_count == 4]
+}
+```
+
+**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `architecture`, `optimization`, `cpu_count`, `ram_size`, `nic_speed` (the list variant exports them as `products`)
+
+---
+
+### `eoscloud_volume_products` / `eoscloud_volume_product`
+
+Lists all volume products, or looks up a single one by ID.
+
+**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `storage_type`, `iops_limit` (the list variant exports them as `products`)
+
+---
+
+### `eoscloud_public_ip_products` / `eoscloud_public_ip_product`
+
+Lists all public IP products, or looks up a single one by ID.
+
+**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `ip_family` (the list variant exports them as `products`)
+
+---
+
+### `eoscloud_load_balancer_products` / `eoscloud_load_balancer_product`
+
+Lists all load balancer products, or looks up a single one by ID.
+
+**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `ip_family` (the list variant exports them as `products`)
+
+---
+
+### `eoscloud_products` / `eoscloud_product` (deprecated)
+
+Deprecated: use the typed product data sources above. Lists all compute products of every kind, or looks up a single one by ID. Results are aggregated from the typed product endpoints; `kind` is one of `vm`, `volume`, `ip`, `loadbalancer` and `product_data` is a JSON object with the kind-specific fields.
 
 ```hcl
 data "eoscloud_products" "all" {}
 
-output "product_ids" {
-  value = [for p in data.eoscloud_products.all.products : p.id if p.active]
-}
-```
-
-**Exported:** `products` — list of objects with `id`, `name`, `description`, `kind`, `unit`, `weight`, `micro_credits_per_unit`, `active`, `block_ids`, `product_data`
-
----
-
-### `eoscloud_product`
-
-Looks up a single product by ID.
-
-```hcl
 data "eoscloud_product" "example" {
   id = "product-id"
 }
 ```
 
-**Exported:** `name`, `description`, `kind`, `unit`, `weight`, `micro_credits_per_unit`, `active`, `block_ids`, `product_data`
+**Exported:** `id`, `name`, `description`, `kind`, `unit`, `weight`, `micro_credits_per_unit`, `active`, `block_ids`, `product_data` (the list variant exports them as `products`)
 
 ---
 
@@ -650,12 +680,12 @@ provider "eoscloud" {
 }
 
 data "eoscloud_blocks" "all" {}
-data "eoscloud_products" "all" {}
+data "eoscloud_vm_products" "all" {}
 data "eoscloud_vm_images" "all" {}
 
 locals {
   block_id   = data.eoscloud_blocks.all.blocks[0].id
-  product_id = [for p in data.eoscloud_products.all.products : p.id if p.active][0]
+  product_id = [for p in data.eoscloud_vm_products.all.products : p.id if p.active][0]
   image_id   = [for i in data.eoscloud_vm_images.all.vm_images : i.id if i.name == "debian-12"][0]
 }
 
