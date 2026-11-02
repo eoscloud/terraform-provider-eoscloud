@@ -1004,20 +1004,33 @@ var _ = Describe("aclRuleResource CRUD", func() {
 		svr *httptest.Server
 		r   *aclRuleResource
 		sch resource.SchemaResponse
+
+		ruleDeleted bool
 	)
 
 	BeforeEach(func() {
 		ctx = context.Background()
 		overridePollInterval = time.Millisecond
 
+		ruleDeleted = false
 		rj, _ := json.Marshal(fixedACLRule)
+		aj, _ := json.Marshal(fixedACL)
 		mux := http.NewServeMux()
+		mux.HandleFunc("GET /v1/test-realm/acls/{id}/", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			w.Write(aj) //nolint:errcheck
+		})
 		mux.HandleFunc("POST /v1/test-realm/acl-rules/", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusCreated)
 			w.Write(rj) //nolint:errcheck
 		})
 		mux.HandleFunc("GET /v1/test-realm/acl-rules/{id}/", func(w http.ResponseWriter, _ *http.Request) {
+			if ruleDeleted {
+				respondJSON(w, http.StatusNotFound, commonmodel.APIError{Type: "not_found"})
+				return
+			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
 			w.Write(rj) //nolint:errcheck
@@ -1028,6 +1041,7 @@ var _ = Describe("aclRuleResource CRUD", func() {
 			w.Write(rj) //nolint:errcheck
 		})
 		mux.HandleFunc("DELETE /v1/test-realm/acl-rules/{id}/", func(w http.ResponseWriter, _ *http.Request) {
+			ruleDeleted = true
 			w.WriteHeader(http.StatusNoContent)
 		})
 
