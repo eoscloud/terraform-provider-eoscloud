@@ -32,7 +32,7 @@ func (a *clientAdapter) VMGroups() VMGroupClient        { return a.c.Compute.VMG
 func (a *clientAdapter) OSUser() OSUserClient           { return a.c.ObjectStorage.User }
 func (a *clientAdapter) OSBucket() OSBucketClient       { return a.c.ObjectStorage.Bucket }
 func (a *clientAdapter) OSDistrict() OSDistrictClient   { return a.c.ObjectStorage.District }
-func (a *clientAdapter) OSProduct() OSProductClient     { return a.c.ObjectStorage.Product }
+func (a *clientAdapter) OSProduct() OSProductClient     { return a.c.ObjectStorage.BucketProduct }
 func (a *clientAdapter) LoadBalancer() LoadBalancerClient {
 	return a.c.Compute.LoadBalancer
 }
