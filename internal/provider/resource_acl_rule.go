@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -38,6 +39,34 @@ type aclRuleResourceModel struct {
 	ICMPCode         types.String `tfsdk:"icmp_code"`
 	CreatedAt        types.String `tfsdk:"created_at"`
 	UpdatedAt        types.String `tfsdk:"updated_at"`
+}
+
+// aclLocks serializes rule mutations per parent ACL, since the ACL is
+// reconfigured whenever one of its rules changes.
+var aclLocks sync.Map
+
+func lockACL(aclID string) func() {
+	m, _ := aclLocks.LoadOrStore(aclID, &sync.Mutex{})
+	mu := m.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
+// waitForParentACL blocks until the parent ACL is ready.
+func (r *aclRuleResource) waitForParentACL(ctx context.Context, aclID string) error {
+	return waitForStatus(ctx, aclID, func(ctx context.Context, id string) (string, bool, error) {
+		a, e := r.client.ACL().Get(ctx, id, nil)
+		if e != nil {
+			if isNotFound(e) {
+				return "", false, nil
+			}
+			return "", false, e
+		}
+		if a == nil {
+			return "", false, nil
+		}
+		return string(a.Status), true, nil
+	}, string(model.StatusReady))
 }
 
 func NewACLRuleResource() resource.Resource {
@@ -162,6 +191,12 @@ func (r *aclRuleResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
+	defer lockACL(plan.ACLID.ValueString())()
+	if err := r.waitForParentACL(ctx, plan.ACLID.ValueString()); err != nil {
+		resp.Diagnostics.AddError("Error waiting for parent ACL to be ready", err.Error())
+		return
+	}
+
 	rule, err := r.client.ACLRule().Create(ctx, createReq)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating ACL rule", err.Error())
@@ -237,6 +272,12 @@ func (r *aclRuleResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
+	defer lockACL(state.ACLID.ValueString())()
+	if err := r.waitForParentACL(ctx, state.ACLID.ValueString()); err != nil {
+		resp.Diagnostics.AddError("Error waiting for parent ACL to be ready", err.Error())
+		return
+	}
+
 	rule, err := r.client.ACLRule().UpdatePartial(ctx, state.ID.ValueString(), &model.PatchedACLRuleRequest{
 		Name:             updateReq.Name,
 		Description:      updateReq.Description,
@@ -286,9 +327,44 @@ func (r *aclRuleResource) Delete(ctx context.Context, req resource.DeleteRequest
 		return
 	}
 
-	if err := r.client.ACLRule().Delete(ctx, state.ID.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Error deleting ACL rule", err.Error())
+	id := state.ID.ValueString()
+	if aclID := state.ACLID.ValueString(); aclID != "" {
+		defer lockACL(aclID)()
+		r.waitForParentACLOnDelete(ctx, aclID, &resp.Diagnostics)
 	}
+
+	if err := r.client.ACLRule().Delete(ctx, id); err != nil {
+		if isNotFound(err) {
+			return
+		}
+		resp.Diagnostics.AddError("Error deleting ACL rule", err.Error())
+		return
+	}
+
+	if err := waitForStatus(ctx, id, r.deletedStatusGetter, "deleted"); err != nil {
+		resp.Diagnostics.AddError("Error waiting for ACL rule to be deleted", err.Error())
+	}
+}
+
+func (r *aclRuleResource) waitForParentACLOnDelete(ctx context.Context, aclID string, diags *diag.Diagnostics) {
+	err := r.waitForParentACL(ctx, aclID)
+	if err != nil && !isNotFound(err) {
+		diags.AddWarning("Parent ACL not ready before rule delete", err.Error())
+	}
+}
+
+func (r *aclRuleResource) deletedStatusGetter(ctx context.Context, id string) (string, bool, error) {
+	a, err := r.client.ACLRule().Get(ctx, id, nil)
+	if err != nil {
+		if isNotFound(err) {
+			return "", false, nil
+		}
+		return "", false, err
+	}
+	if a == nil {
+		return "", false, nil
+	}
+	return string(a.Status), true, nil
 }
 
 func (r *aclRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
