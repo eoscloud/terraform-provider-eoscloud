@@ -17,6 +17,11 @@ import (
 var _ resource.Resource = &aclResource{}
 var _ resource.ResourceWithImportState = &aclResource{}
 
+const (
+	aclReadyPollInterval = 3 * time.Second
+	aclReadyTimeout      = 5 * time.Minute
+)
+
 type aclResource struct {
 	client sdk.Client
 }
@@ -221,6 +226,11 @@ func (r *aclResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	}
 
 	id := state.ID.ValueString()
+	if err := waitForACLReady(ctx, r.client, id); err != nil && !isNotFound(err) {
+		resp.Diagnostics.AddError("Error waiting for ACL to be ready before delete", err.Error())
+		return
+	}
+
 	if err := r.client.ACL().Delete(ctx, id); err != nil {
 		if isNotFound(err) {
 			return
@@ -249,6 +259,26 @@ func (r *aclResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 
 func (r *aclResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+func waitForACLReady(ctx context.Context, client sdk.Client, aclID string) error {
+	interval := aclReadyPollInterval
+	if overridePollInterval > 0 {
+		interval = overridePollInterval
+	}
+	return waitForStatusWith(ctx, aclID, func(ctx context.Context, id string) (string, bool, error) {
+		a, e := client.ACL().Get(ctx, id, nil)
+		if e != nil {
+			if isNotFound(e) {
+				return "", false, nil
+			}
+			return "", false, e
+		}
+		if a == nil {
+			return "", false, nil
+		}
+		return string(a.Status), true, nil
+	}, string(model.StatusReady), interval, aclReadyTimeout)
 }
 
 func aclToModel(a *model.ACL, m *aclResourceModel) {
