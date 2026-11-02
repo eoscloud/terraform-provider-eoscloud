@@ -43,6 +43,21 @@ func (m *MockVMProductClient) EXPECT() *MockVMProductClientMockRecorder {
 	return m.recorder
 }
 
+// Get mocks base method.
+func (m *MockVMProductClient) Get(ctx context.Context, id string, filter url.Values) (*model.VMProduct, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, id, filter)
+	ret0, _ := ret[0].(*model.VMProduct)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockVMProductClientMockRecorder) Get(ctx, id, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockVMProductClient)(nil).Get), ctx, id, filter)
+}
+
 // List mocks base method.
 func (m *MockVMProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.VMProduct], error) {
 	m.ctrl.T.Helper()
@@ -80,6 +95,21 @@ func NewMockVolumeProductClient(ctrl *gomock.Controller) *MockVolumeProductClien
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockVolumeProductClient) EXPECT() *MockVolumeProductClientMockRecorder {
 	return m.recorder
+}
+
+// Get mocks base method.
+func (m *MockVolumeProductClient) Get(ctx context.Context, id string, filter url.Values) (*model.VolumeProduct, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, id, filter)
+	ret0, _ := ret[0].(*model.VolumeProduct)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockVolumeProductClientMockRecorder) Get(ctx, id, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockVolumeProductClient)(nil).Get), ctx, id, filter)
 }
 
 // List mocks base method.
@@ -121,6 +151,21 @@ func (m *MockPublicIPProductClient) EXPECT() *MockPublicIPProductClientMockRecor
 	return m.recorder
 }
 
+// Get mocks base method.
+func (m *MockPublicIPProductClient) Get(ctx context.Context, id string, filter url.Values) (*model.PublicIPProduct, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, id, filter)
+	ret0, _ := ret[0].(*model.PublicIPProduct)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockPublicIPProductClientMockRecorder) Get(ctx, id, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockPublicIPProductClient)(nil).Get), ctx, id, filter)
+}
+
 // List mocks base method.
 func (m *MockPublicIPProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.PublicIPProduct], error) {
 	m.ctrl.T.Helper()
@@ -158,6 +203,21 @@ func NewMockLoadBalancerProductClient(ctrl *gomock.Controller) *MockLoadBalancer
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockLoadBalancerProductClient) EXPECT() *MockLoadBalancerProductClientMockRecorder {
 	return m.recorder
+}
+
+// Get mocks base method.
+func (m *MockLoadBalancerProductClient) Get(ctx context.Context, id string, filter url.Values) (*model.LoadBalancerProduct, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, id, filter)
+	ret0, _ := ret[0].(*model.LoadBalancerProduct)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockLoadBalancerProductClientMockRecorder) Get(ctx, id, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockLoadBalancerProductClient)(nil).Get), ctx, id, filter)
 }
 
 // List mocks base method.

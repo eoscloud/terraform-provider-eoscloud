@@ -36,12 +36,7 @@ func (a *clientAdapter) OSProduct() OSProductClient     { return a.c.ObjectStora
 func (a *clientAdapter) LoadBalancer() LoadBalancerClient {
 	return a.c.Compute.LoadBalancer
 }
-func (a *clientAdapter) PeeringGroups() PeeringGroupClient {
-	return a.c.Compute.PeeringGroup
-}
-func (a *clientAdapter) VMProduct() VMProductClient {
-	return a.c.Compute.VMProduct
-}
+func (a *clientAdapter) VMProduct() VMProductClient { return a.c.Compute.VMProduct }
 func (a *clientAdapter) VolumeProduct() VolumeProductClient {
 	return a.c.Compute.VolumeProduct
 }
@@ -50,6 +45,9 @@ func (a *clientAdapter) PublicIPProduct() PublicIPProductClient {
 }
 func (a *clientAdapter) LoadBalancerProduct() LoadBalancerProductClient {
 	return a.c.Compute.LoadBalancerProduct
+}
+func (a *clientAdapter) PeeringGroups() PeeringGroupClient {
+	return a.c.Compute.PeeringGroup
 }
 
 func (a *clientAdapter) Realm() RealmClient   { return a.c.Organization.Realm }

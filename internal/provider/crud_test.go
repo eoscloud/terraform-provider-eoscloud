@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -2543,26 +2544,43 @@ var _ = Describe("districtDataSource Read", func() {
 	})
 })
 
-// registerComputeProductHandlers serves one product per compute product endpoint.
-func registerComputeProductHandlers(mux *http.ServeMux) {
-	handle := func(path string, results any) {
-		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
-			respondJSON(w, http.StatusOK, map[string]any{"count": 1, "results": results})
-		})
+// ─── compute products ─────────────────────────────────────────────────────────
+
+// newComputeProductsMux serves the typed vm-, volume-, public-ip- and
+// load-balancer-products endpoints with one product each.
+func newComputeProductsMux() *http.ServeMux {
+	page := func(results any) map[string]any {
+		return map[string]any{"count": 1, "results": results}
 	}
-	handle("/v1/vm-products/", []model.VMProduct{{
-		ID: "prod-1", Name: "Standard", Unit: model.UnitMinutes,
-		Active: true, BlockIds: []string{"block-1"}, CPUCount: 2, RAMSize: 4,
-	}})
-	handle("/v1/volume-products/", []model.VolumeProduct{{
-		ID: "prod-2", Name: "Volume", Unit: model.UnitGigabytes, StorageType: model.StorageTypeStandard,
-	}})
-	handle("/v1/public-ip-products/", []model.PublicIPProduct{{
-		ID: "prod-3", Name: "IPv4", Unit: model.UnitPieces,
-	}})
-	handle("/v1/load-balancer-products/", []model.LoadBalancerProduct{{
-		ID: "prod-4", Name: "LB", Unit: model.UnitMinutes,
-	}})
+	vm := model.VMProduct{
+		ID: "vm-prod-1", Name: "d4", Active: true, BlockIds: []string{"block-1"},
+		Unit: model.UnitMinutes, Architecture: model.ArchitectureAmd64, CPUCount: 4, RAMSize: 8192,
+	}
+	volume := model.VolumeProduct{ID: "vol-prod-1", Name: "standard", Active: true, StorageType: model.StorageTypeStandard}
+	ip := model.PublicIPProduct{ID: "ip-prod-1", Name: "ipv4", Active: true, IPFamily: model.IpFamily4}
+	lb := model.LoadBalancerProduct{ID: "lb-prod-1", Name: "lb-v4", Active: true, IPFamily: model.IpFamily4}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/vm-products/", func(w http.ResponseWriter, _ *http.Request) {
+		respondJSON(w, http.StatusOK, page([]model.VMProduct{vm}))
+	})
+	mux.HandleFunc("GET /v1/vm-products/{id}/", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") != vm.ID {
+			respondJSON(w, http.StatusNotFound, map[string]any{"code": 404, "message": "not found"})
+			return
+		}
+		respondJSON(w, http.StatusOK, vm)
+	})
+	mux.HandleFunc("GET /v1/volume-products/", func(w http.ResponseWriter, _ *http.Request) {
+		respondJSON(w, http.StatusOK, page([]model.VolumeProduct{volume}))
+	})
+	mux.HandleFunc("GET /v1/public-ip-products/", func(w http.ResponseWriter, _ *http.Request) {
+		respondJSON(w, http.StatusOK, page([]model.PublicIPProduct{ip}))
+	})
+	mux.HandleFunc("GET /v1/load-balancer-products/", func(w http.ResponseWriter, _ *http.Request) {
+		respondJSON(w, http.StatusOK, page([]model.LoadBalancerProduct{lb}))
+	})
+	return mux
 }
 
 // ─── productsDataSource ───────────────────────────────────────────────────────
@@ -2577,11 +2595,7 @@ var _ = Describe("productsDataSource Read", func() {
 
 	BeforeEach(func() {
 		ctx = context.Background()
-
-		mux := http.NewServeMux()
-		registerComputeProductHandlers(mux)
-
-		svr = httptest.NewServer(mux)
+		svr = httptest.NewServer(newComputeProductsMux())
 		d = NewProductsDataSource().(*productsDataSource)
 		d.client = newClientFromURL(svr.URL)
 		sch = datasourceSchema(ctx, d)
@@ -2589,19 +2603,24 @@ var _ = Describe("productsDataSource Read", func() {
 
 	AfterEach(func() { svr.Close() })
 
-	It("Read populates products from all product endpoints", func() {
+	It("Read aggregates products of all kinds", func() {
 		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
 		d.Read(ctx, datasource.ReadRequest{}, resp)
 		Expect(resp.Diagnostics).To(BeEmpty())
 
 		var state productsDataSourceModel
 		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
-		Expect(state.Products).To(HaveLen(4))
-		kinds := []string{}
+		kinds := map[string]string{}
 		for _, p := range state.Products {
-			kinds = append(kinds, p.Kind.ValueString())
+			kinds[p.ID.ValueString()] = p.Kind.ValueString()
 		}
-		Expect(kinds).To(Equal([]string{"vm", "volume", "ip", "loadbalancer"}))
+		Expect(kinds).To(Equal(map[string]string{
+			"vm-prod-1":  "vm",
+			"vol-prod-1": "volume",
+			"ip-prod-1":  "ip",
+			"lb-prod-1":  "loadbalancer",
+		}))
+		Expect(state.Products[0].ProductData.ValueString()).To(ContainSubstring(`"cpu_count":4`))
 	})
 })
 
@@ -2617,11 +2636,7 @@ var _ = Describe("productDataSource Read", func() {
 
 	BeforeEach(func() {
 		ctx = context.Background()
-
-		mux := http.NewServeMux()
-		registerComputeProductHandlers(mux)
-
-		svr = httptest.NewServer(mux)
+		svr = httptest.NewServer(newComputeProductsMux())
 		d = NewProductDataSource().(*productDataSource)
 		d.client = newClientFromURL(svr.URL)
 		sch = datasourceSchema(ctx, d)
@@ -2629,30 +2644,104 @@ var _ = Describe("productDataSource Read", func() {
 
 	AfterEach(func() { svr.Close() })
 
-	It("Read finds product by ID", func() {
-		cfg := makeDatasourceConfig(ctx, sch, &productDataSourceModel{
-			ID: types.StringValue("prod-1"), Name: types.StringNull(),
+	config := func(id string) *productDataSourceModel {
+		return &productDataSourceModel{
+			ID: types.StringValue(id), Name: types.StringNull(),
 			Description: types.StringNull(), Kind: types.StringNull(),
 			Unit: types.StringNull(), Weight: types.Int64Null(),
 			MicroCreditsPerUnit: types.Int64Null(), Active: types.BoolNull(),
 			BlockIds: types.ListNull(types.StringType), ProductData: types.StringNull(),
+		}
+	}
+
+	It("Read finds product by ID", func() {
+		cfg := makeDatasourceConfig(ctx, sch, config("vol-prod-1"))
+		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
+		Expect(resp.Diagnostics).To(BeEmpty())
+
+		var state productDataSourceModel
+		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
+		Expect(state.Kind.ValueString()).To(Equal("volume"))
+	})
+
+	It("Read errors when product not found", func() {
+		cfg := makeDatasourceConfig(ctx, sch, config("nonexistent"))
+		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
+		Expect(resp.Diagnostics).NotTo(BeEmpty())
+	})
+})
+
+// ─── typed compute product data sources ───────────────────────────────────────
+
+var _ = Describe("typed compute product data sources", func() {
+	var (
+		ctx context.Context
+		svr *httptest.Server
+	)
+
+	BeforeEach(func() {
+		ctx = context.Background()
+		svr = httptest.NewServer(newComputeProductsMux())
+	})
+
+	AfterEach(func() { svr.Close() })
+
+	DescribeTable("list Read populates products",
+		func(newDS func() datasource.DataSource, id string) {
+			d := newDS()
+			d.(datasource.DataSourceWithConfigure).Configure(ctx, datasource.ConfigureRequest{ProviderData: newClientFromURL(svr.URL)}, &datasource.ConfigureResponse{})
+			sch := datasourceSchema(ctx, d)
+			resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+			d.Read(ctx, datasource.ReadRequest{}, resp)
+			Expect(resp.Diagnostics).To(BeEmpty())
+
+			var got types.String
+			Expect(resp.State.GetAttribute(ctx, path.Root("products").AtListIndex(0).AtName("id"), &got)).To(BeEmpty())
+			Expect(got.ValueString()).To(Equal(id))
+		},
+		Entry("vm", NewVMProductsDataSource, "vm-prod-1"),
+		Entry("volume", NewVolumeProductsDataSource, "vol-prod-1"),
+		Entry("public ip", NewPublicIPProductsDataSource, "ip-prod-1"),
+		Entry("load balancer", NewLoadBalancerProductsDataSource, "lb-prod-1"),
+	)
+
+	It("single Read fetches a VM product by ID", func() {
+		d := NewVMProductDataSource().(*computeProductDataSource[model.VMProduct, vmProductModel])
+		d.client = newClientFromURL(svr.URL)
+		sch := datasourceSchema(ctx, d)
+		cfg := makeDatasourceConfig(ctx, sch, &vmProductModel{
+			ID: types.StringValue("vm-prod-1"), Name: types.StringNull(), Description: types.StringNull(),
+			Active: types.BoolNull(), BlockIds: types.ListNull(types.StringType), Unit: types.StringNull(),
+			Weight: types.Int64Null(), MicroCreditsPerUnit: types.Int64Null(),
+			Architecture: types.StringNull(), Optimization: types.StringNull(),
+			CPUCount: types.Int64Null(), RAMSize: types.Int64Null(), NICSpeed: types.Int64Null(),
 		})
 		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
 		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
 		Expect(resp.Diagnostics).To(BeEmpty())
+
+		var state vmProductModel
+		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
+		Expect(state.CPUCount.ValueInt64()).To(Equal(int64(4)))
+		Expect(state.Architecture.ValueString()).To(Equal("amd64"))
 	})
 
-	It("Read errors when product not found", func() {
-		cfg := makeDatasourceConfig(ctx, sch, &productDataSourceModel{
-			ID: types.StringValue("nonexistent"), Name: types.StringNull(),
-			Description: types.StringNull(), Kind: types.StringNull(),
-			Unit: types.StringNull(), Weight: types.Int64Null(),
-			MicroCreditsPerUnit: types.Int64Null(), Active: types.BoolNull(),
-			BlockIds: types.ListNull(types.StringType), ProductData: types.StringNull(),
+	It("single Read errors when the VM product does not exist", func() {
+		d := NewVMProductDataSource().(*computeProductDataSource[model.VMProduct, vmProductModel])
+		d.client = newClientFromURL(svr.URL)
+		sch := datasourceSchema(ctx, d)
+		cfg := makeDatasourceConfig(ctx, sch, &vmProductModel{
+			ID: types.StringValue("nonexistent"), Name: types.StringNull(), Description: types.StringNull(),
+			Active: types.BoolNull(), BlockIds: types.ListNull(types.StringType), Unit: types.StringNull(),
+			Weight: types.Int64Null(), MicroCreditsPerUnit: types.Int64Null(),
+			Architecture: types.StringNull(), Optimization: types.StringNull(),
+			CPUCount: types.Int64Null(), RAMSize: types.Int64Null(), NICSpeed: types.Int64Null(),
 		})
 		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
 		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
-		Expect(resp.Diagnostics).NotTo(BeEmpty())
+		Expect(resp.Diagnostics.HasError()).To(BeTrue())
 	})
 })
 

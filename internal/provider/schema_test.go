@@ -58,8 +58,8 @@ var _ = Describe("EoscloudProvider", func() {
 	})
 
 	Describe("DataSources", func() {
-		It("returns 14 data source factories", func() {
-			Expect(p.DataSources(ctx)).To(HaveLen(14))
+		It("returns 22 data source factories", func() {
+			Expect(p.DataSources(ctx)).To(HaveLen(22))
 		})
 	})
 })
