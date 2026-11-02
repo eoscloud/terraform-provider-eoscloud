@@ -25,7 +25,10 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # goreleaser writes one checksum file per release, <project>_<version>_SHA256SUMS.
-sums="$(cd "$dist" && find . -maxdepth 1 -name "*_${version}_SHA256SUMS" -printf '%f\n' | head -n 1)"
+# No `| head` here or below: under pipefail, head closing the pipe early kills
+# the writer with SIGPIPE (exit 141). Take the first line in the shell instead.
+sums="$(cd "$dist" && find . -maxdepth 1 -name "*_${version}_SHA256SUMS" -printf '%f\n')"
+sums="${sums%%$'\n'*}"
 if [ -z "$sums" ] || [ ! -f "$dist/$sums.sig" ]; then
   echo "missing *_${version}_SHA256SUMS or its signature in ${dist}" >&2
   exit 1
@@ -69,8 +72,8 @@ fi
 
 # Previous versions document: the newest other release that has one.
 prev="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
-  --jq ".[] | select(.draft | not) | select(.tag_name != \"${tag}\") | select(any(.assets[]; .name == \"terraform-registry-versions.json\")) | .tag_name" |
-  head -n 1)"
+  --jq ".[] | select(.draft | not) | select(.tag_name != \"${tag}\") | select(any(.assets[]; .name == \"terraform-registry-versions.json\")) | .tag_name")"
+prev="${prev%%$'\n'*}"
 if [ -n "$prev" ]; then
   echo "previous versions document: ${prev}"
   gh release download "$prev" --repo "$GITHUB_REPOSITORY" --dir "$work/prev" \
