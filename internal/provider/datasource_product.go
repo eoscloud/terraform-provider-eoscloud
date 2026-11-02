@@ -42,8 +42,9 @@ func (d *productDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 	// Override id to be required for lookup
 	attrs["id"] = schema.StringAttribute{Required: true, Description: "ID of the product to look up."}
 	resp.Schema = schema.Schema{
-		Description: "Looks up a single eos cloud compute product by ID.",
-		Attributes:  attrs,
+		Description:        "Looks up a single eos cloud compute product by ID.",
+		DeprecationMessage: productsDeprecationMessage,
+		Attributes:         attrs,
 	}
 }
 
@@ -66,25 +67,14 @@ func (d *productDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 
-	page, err := d.client.Product().List(ctx, nil)
-	if err != nil {
-		resp.Diagnostics.AddError("Error listing products", err.Error())
+	products, diags := listAllComputeProducts(ctx, d.client)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	if page == nil {
-		resp.Diagnostics.AddError("Product not found", fmt.Sprintf("No product found with ID %q", config.ID.ValueString()))
-		return
-	}
-
-	for i := range page.Results {
-		p := &page.Results[i]
-		if p.ID == config.ID.ValueString() {
-			m, diags := productAPIToModel(ctx, p)
-			resp.Diagnostics.Append(diags...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
+	for _, m := range products {
+		if m.ID.ValueString() == config.ID.ValueString() {
 			state := productDataSourceModel(m)
 			resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 			return
