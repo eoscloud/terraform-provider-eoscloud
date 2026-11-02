@@ -1,3 +1,9 @@
+# [0.13.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.12.0...v0.13.0) - 2026-11-02
+
+### 🚀 Features
+
+- _(compute)_ Move to new product endpoints and deprecate old (#8) [_(155c402)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/155c402374367b830228c7729967080fbd7bed76)
+
 # [0.12.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.11.2...v0.12.0) - 2026-10-22
 
 ### 🚀 Features
