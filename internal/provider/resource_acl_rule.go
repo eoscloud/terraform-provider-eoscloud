@@ -52,21 +52,8 @@ func lockACL(aclID string) func() {
 	return mu.Unlock
 }
 
-// waitForParentACL blocks until the parent ACL is ready.
 func (r *aclRuleResource) waitForParentACL(ctx context.Context, aclID string) error {
-	return waitForStatus(ctx, aclID, func(ctx context.Context, id string) (string, bool, error) {
-		a, e := r.client.ACL().Get(ctx, id, nil)
-		if e != nil {
-			if isNotFound(e) {
-				return "", false, nil
-			}
-			return "", false, e
-		}
-		if a == nil {
-			return "", false, nil
-		}
-		return string(a.Status), true, nil
-	}, string(model.StatusReady))
+	return waitForACLReady(ctx, r.client, aclID)
 }
 
 func NewACLRuleResource() resource.Resource {
