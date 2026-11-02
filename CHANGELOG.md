@@ -1,3 +1,9 @@
+# [0.14.1](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.0...v0.14.1) - 2026-11-02
+
+### 🐛 Bug Fixes
+
+- avoid SIGPIPE in tf-registry.sh release lookup (#14) [_(cbd7a42)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/cbd7a4271c61dad58ecb6e0e1e200cc8a4d182cf)
+
 # [0.14.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.13.0...v0.14.0) - 2026-11-02
 
 ### 🚀 Features
