@@ -1,3 +1,17 @@
+# [0.14.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.13.0...v0.14.0) - 2026-11-02
+
+### 🚀 Features
+
+- Use new *-products endpoints instead of deprecated ones (#10) [_(ad06edc)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/ad06edcb1110fcca8d41e0998621c5725f6c908d)
+
+### 🐛 Bug Fixes
+
+- wait for correct status when deleting rules and parent acl (#13) [_(b0fea59)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/b0fea59dd440a2101ddff2e21c92ced0580e3bae)
+
+### 🧹 Chore
+
+- wait for parent ACL to become ready when editing multiple rules (#11) [_(633ac04)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/633ac04d6e4d0e27273dda6b0ae924bd74bf2ac6)
+
 # [0.13.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.12.0...v0.13.0) - 2026-11-02
 
 ### 🚀 Features
