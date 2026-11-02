@@ -4,6 +4,8 @@ go 1.27
 
 toolchain go1.27.3
 
+replace go.eoscloud.io/go-eoscloud => ../go-eoscloud
+
 require (
 	github.com/hashicorp/terraform-plugin-framework v1.19.0
 	github.com/hashicorp/terraform-plugin-log v0.11.0

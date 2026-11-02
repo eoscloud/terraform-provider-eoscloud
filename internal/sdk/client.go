@@ -17,7 +17,10 @@ type Client interface {
 	LoadBalancer() LoadBalancerClient
 	Block() BlockClient
 	District() DistrictClient
-	Product() ProductClient
+	VMProduct() VMProductClient
+	VolumeProduct() VolumeProductClient
+	PublicIPProduct() PublicIPProductClient
+	LoadBalancerProduct() LoadBalancerProductClient
 	VMGroups() VMGroupClient
 	PeeringGroups() PeeringGroupClient
 

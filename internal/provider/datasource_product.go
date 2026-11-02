@@ -66,25 +66,14 @@ func (d *productDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 
-	page, err := d.client.Product().List(ctx, nil)
-	if err != nil {
-		resp.Diagnostics.AddError("Error listing products", err.Error())
+	products, diags := listComputeProducts(ctx, d.client)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	if page == nil {
-		resp.Diagnostics.AddError("Product not found", fmt.Sprintf("No product found with ID %q", config.ID.ValueString()))
-		return
-	}
-
-	for i := range page.Results {
-		p := &page.Results[i]
-		if p.ID == config.ID.ValueString() {
-			m, diags := productAPIToModel(ctx, p)
-			resp.Diagnostics.Append(diags...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
+	for _, m := range products {
+		if m.ID.ValueString() == config.ID.ValueString() {
 			state := productDataSourceModel(m)
 			resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 			return

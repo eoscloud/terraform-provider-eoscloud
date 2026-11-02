@@ -19,41 +19,158 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
-// MockProductClient is a mock of ProductClient interface.
-type MockProductClient struct {
+// MockVMProductClient is a mock of VMProductClient interface.
+type MockVMProductClient struct {
 	ctrl     *gomock.Controller
-	recorder *MockProductClientMockRecorder
+	recorder *MockVMProductClientMockRecorder
 	isgomock struct{}
 }
 
-// MockProductClientMockRecorder is the mock recorder for MockProductClient.
-type MockProductClientMockRecorder struct {
-	mock *MockProductClient
+// MockVMProductClientMockRecorder is the mock recorder for MockVMProductClient.
+type MockVMProductClientMockRecorder struct {
+	mock *MockVMProductClient
 }
 
-// NewMockProductClient creates a new mock instance.
-func NewMockProductClient(ctrl *gomock.Controller) *MockProductClient {
-	mock := &MockProductClient{ctrl: ctrl}
-	mock.recorder = &MockProductClientMockRecorder{mock}
+// NewMockVMProductClient creates a new mock instance.
+func NewMockVMProductClient(ctrl *gomock.Controller) *MockVMProductClient {
+	mock := &MockVMProductClient{ctrl: ctrl}
+	mock.recorder = &MockVMProductClientMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockProductClient) EXPECT() *MockProductClientMockRecorder {
+func (m *MockVMProductClient) EXPECT() *MockVMProductClientMockRecorder {
 	return m.recorder
 }
 
 // List mocks base method.
-func (m *MockProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.Product], error) {
+func (m *MockVMProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.VMProduct], error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, filter)
-	ret0, _ := ret[0].(*api.Page[model.Product])
+	ret0, _ := ret[0].(*api.Page[model.VMProduct])
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // List indicates an expected call of List.
-func (mr *MockProductClientMockRecorder) List(ctx, filter any) *gomock.Call {
+func (mr *MockVMProductClientMockRecorder) List(ctx, filter any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockProductClient)(nil).List), ctx, filter)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockVMProductClient)(nil).List), ctx, filter)
+}
+
+// MockVolumeProductClient is a mock of VolumeProductClient interface.
+type MockVolumeProductClient struct {
+	ctrl     *gomock.Controller
+	recorder *MockVolumeProductClientMockRecorder
+	isgomock struct{}
+}
+
+// MockVolumeProductClientMockRecorder is the mock recorder for MockVolumeProductClient.
+type MockVolumeProductClientMockRecorder struct {
+	mock *MockVolumeProductClient
+}
+
+// NewMockVolumeProductClient creates a new mock instance.
+func NewMockVolumeProductClient(ctrl *gomock.Controller) *MockVolumeProductClient {
+	mock := &MockVolumeProductClient{ctrl: ctrl}
+	mock.recorder = &MockVolumeProductClientMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockVolumeProductClient) EXPECT() *MockVolumeProductClientMockRecorder {
+	return m.recorder
+}
+
+// List mocks base method.
+func (m *MockVolumeProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.VolumeProduct], error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx, filter)
+	ret0, _ := ret[0].(*api.Page[model.VolumeProduct])
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockVolumeProductClientMockRecorder) List(ctx, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockVolumeProductClient)(nil).List), ctx, filter)
+}
+
+// MockPublicIPProductClient is a mock of PublicIPProductClient interface.
+type MockPublicIPProductClient struct {
+	ctrl     *gomock.Controller
+	recorder *MockPublicIPProductClientMockRecorder
+	isgomock struct{}
+}
+
+// MockPublicIPProductClientMockRecorder is the mock recorder for MockPublicIPProductClient.
+type MockPublicIPProductClientMockRecorder struct {
+	mock *MockPublicIPProductClient
+}
+
+// NewMockPublicIPProductClient creates a new mock instance.
+func NewMockPublicIPProductClient(ctrl *gomock.Controller) *MockPublicIPProductClient {
+	mock := &MockPublicIPProductClient{ctrl: ctrl}
+	mock.recorder = &MockPublicIPProductClientMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockPublicIPProductClient) EXPECT() *MockPublicIPProductClientMockRecorder {
+	return m.recorder
+}
+
+// List mocks base method.
+func (m *MockPublicIPProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.PublicIPProduct], error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx, filter)
+	ret0, _ := ret[0].(*api.Page[model.PublicIPProduct])
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockPublicIPProductClientMockRecorder) List(ctx, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockPublicIPProductClient)(nil).List), ctx, filter)
+}
+
+// MockLoadBalancerProductClient is a mock of LoadBalancerProductClient interface.
+type MockLoadBalancerProductClient struct {
+	ctrl     *gomock.Controller
+	recorder *MockLoadBalancerProductClientMockRecorder
+	isgomock struct{}
+}
+
+// MockLoadBalancerProductClientMockRecorder is the mock recorder for MockLoadBalancerProductClient.
+type MockLoadBalancerProductClientMockRecorder struct {
+	mock *MockLoadBalancerProductClient
+}
+
+// NewMockLoadBalancerProductClient creates a new mock instance.
+func NewMockLoadBalancerProductClient(ctrl *gomock.Controller) *MockLoadBalancerProductClient {
+	mock := &MockLoadBalancerProductClient{ctrl: ctrl}
+	mock.recorder = &MockLoadBalancerProductClientMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockLoadBalancerProductClient) EXPECT() *MockLoadBalancerProductClientMockRecorder {
+	return m.recorder
+}
+
+// List mocks base method.
+func (m *MockLoadBalancerProductClient) List(ctx context.Context, filter url.Values) (*api.Page[model.LoadBalancerProduct], error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx, filter)
+	ret0, _ := ret[0].(*api.Page[model.LoadBalancerProduct])
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockLoadBalancerProductClientMockRecorder) List(ctx, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockLoadBalancerProductClient)(nil).List), ctx, filter)
 }

@@ -2543,6 +2543,28 @@ var _ = Describe("districtDataSource Read", func() {
 	})
 })
 
+// registerComputeProductHandlers serves one product per compute product endpoint.
+func registerComputeProductHandlers(mux *http.ServeMux) {
+	handle := func(path string, results any) {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
+			respondJSON(w, http.StatusOK, map[string]any{"count": 1, "results": results})
+		})
+	}
+	handle("/v1/vm-products/", []model.VMProduct{{
+		ID: "prod-1", Name: "Standard", Unit: model.UnitMinutes,
+		Active: true, BlockIds: []string{"block-1"}, CPUCount: 2, RAMSize: 4,
+	}})
+	handle("/v1/volume-products/", []model.VolumeProduct{{
+		ID: "prod-2", Name: "Volume", Unit: model.UnitGigabytes, StorageType: model.StorageTypeStandard,
+	}})
+	handle("/v1/public-ip-products/", []model.PublicIPProduct{{
+		ID: "prod-3", Name: "IPv4", Unit: model.UnitPieces,
+	}})
+	handle("/v1/load-balancer-products/", []model.LoadBalancerProduct{{
+		ID: "prod-4", Name: "LB", Unit: model.UnitMinutes,
+	}})
+}
+
 // ─── productsDataSource ───────────────────────────────────────────────────────
 
 var _ = Describe("productsDataSource Read", func() {
@@ -2556,17 +2578,8 @@ var _ = Describe("productsDataSource Read", func() {
 	BeforeEach(func() {
 		ctx = context.Background()
 
-		page := map[string]any{
-			"count": 1,
-			"results": []model.Product{{
-				ID: "prod-1", Name: "Standard", Kind: "vm",
-				Unit: "hour", Active: true, BlockIds: []string{"block-1"},
-			}},
-		}
 		mux := http.NewServeMux()
-		mux.HandleFunc("GET /v1/products/", func(w http.ResponseWriter, _ *http.Request) {
-			respondJSON(w, http.StatusOK, page)
-		})
+		registerComputeProductHandlers(mux)
 
 		svr = httptest.NewServer(mux)
 		d = NewProductsDataSource().(*productsDataSource)
@@ -2576,10 +2589,19 @@ var _ = Describe("productsDataSource Read", func() {
 
 	AfterEach(func() { svr.Close() })
 
-	It("Read populates products", func() {
+	It("Read populates products from all product endpoints", func() {
 		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
 		d.Read(ctx, datasource.ReadRequest{}, resp)
 		Expect(resp.Diagnostics).To(BeEmpty())
+
+		var state productsDataSourceModel
+		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
+		Expect(state.Products).To(HaveLen(4))
+		kinds := []string{}
+		for _, p := range state.Products {
+			kinds = append(kinds, p.Kind.ValueString())
+		}
+		Expect(kinds).To(Equal([]string{"vm", "volume", "ip", "loadbalancer"}))
 	})
 })
 
@@ -2596,17 +2618,8 @@ var _ = Describe("productDataSource Read", func() {
 	BeforeEach(func() {
 		ctx = context.Background()
 
-		page := map[string]any{
-			"count": 1,
-			"results": []model.Product{{
-				ID: "prod-1", Name: "Standard", Kind: "vm",
-				Unit: "hour", Active: true, BlockIds: []string{"block-1"},
-			}},
-		}
 		mux := http.NewServeMux()
-		mux.HandleFunc("GET /v1/products/", func(w http.ResponseWriter, _ *http.Request) {
-			respondJSON(w, http.StatusOK, page)
-		})
+		registerComputeProductHandlers(mux)
 
 		svr = httptest.NewServer(mux)
 		d = NewProductDataSource().(*productDataSource)
