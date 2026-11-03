@@ -12,6 +12,9 @@ import (
 
 var _ datasource.DataSource = &objectStorageProductsDataSource{}
 
+const objectStorageProductsDeprecationMessage = "Use the data sources eoscloud_object_storage_bucket_products " +
+	"or eoscloud_object_storage_bucket_product instead."
+
 type objectStorageProductsDataSource struct {
 	client sdk.Client
 }
@@ -52,7 +55,8 @@ func objectStorageProductSchemaAttributes() map[string]schema.Attribute {
 
 func (d *objectStorageProductsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Lists all available eos cloud object storage products.",
+		Description:        "Lists all available eos cloud object storage products.",
+		DeprecationMessage: objectStorageProductsDeprecationMessage,
 		Attributes: map[string]schema.Attribute{
 			"products": schema.ListNestedAttribute{
 				Computed: true,
@@ -79,7 +83,7 @@ func (d *objectStorageProductsDataSource) Configure(_ context.Context, req datas
 func (d *objectStorageProductsDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var state objectStorageProductsDataSourceModel
 
-	page, err := d.client.OSProduct().List(ctx, nil)
+	page, err := d.client.OSBucketProduct().List(ctx, nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error listing object storage products", err.Error())
 		return
@@ -98,7 +102,7 @@ func (d *objectStorageProductsDataSource) Read(ctx context.Context, _ datasource
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-func objectStorageProductAPIToModel(p *osmodel.Product) objectStorageProductModel {
+func objectStorageProductAPIToModel(p *osmodel.BucketProduct) objectStorageProductModel {
 	return objectStorageProductModel{
 		ID:                  types.StringValue(p.ID),
 		Name:                types.StringValue(p.Name),

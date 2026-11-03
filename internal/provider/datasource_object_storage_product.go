@@ -26,8 +26,9 @@ func (d *objectStorageProductDataSource) Schema(_ context.Context, _ datasource.
 	attrs := objectStorageProductSchemaAttributes()
 	attrs["id"] = schema.StringAttribute{Required: true, Description: "ID of the object storage product to look up."}
 	resp.Schema = schema.Schema{
-		Description: "Looks up a single eos cloud object storage product by ID.",
-		Attributes:  attrs,
+		Description:        "Looks up a single eos cloud object storage product by ID.",
+		DeprecationMessage: objectStorageProductsDeprecationMessage,
+		Attributes:         attrs,
 	}
 }
 
@@ -50,7 +51,7 @@ func (d *objectStorageProductDataSource) Read(ctx context.Context, req datasourc
 		return
 	}
 
-	p, err := d.client.OSProduct().Get(ctx, state.ID.ValueString(), nil)
+	p, err := d.client.OSBucketProduct().Get(ctx, state.ID.ValueString(), nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Error fetching object storage product", err.Error())
 		return

@@ -344,6 +344,8 @@ func (p *EoscloudProvider) DataSources(_ context.Context) []func() datasource.Da
 		NewVMImageDataSource,
 		NewObjectStorageProductsDataSource,
 		NewObjectStorageProductDataSource,
+		NewObjectStorageBucketProductsDataSource,
+		NewObjectStorageBucketProductDataSource,
 		NewObjectStorageDistrictsDataSource,
 		NewObjectStorageDistrictDataSource,
 		NewMembersDataSource,

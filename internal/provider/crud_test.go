@@ -2759,6 +2759,108 @@ var _ = Describe("typed compute product data sources", func() {
 	})
 })
 
+// ─── object storage bucket products ───────────────────────────────────────────
+
+// newBucketProductsMux serves the object storage bucket-products endpoint with one product.
+func newBucketProductsMux() *http.ServeMux {
+	p := osmodel.BucketProduct{ID: "bucket-prod-1", Name: "standard", Active: true, Unit: osmodel.UnitGigabytes, MicroCreditsPerUnit: 42}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/bucket-products/", func(w http.ResponseWriter, _ *http.Request) {
+		respondJSON(w, http.StatusOK, map[string]any{"count": 1, "results": []osmodel.BucketProduct{p}})
+	})
+	mux.HandleFunc("GET /v1/bucket-products/{id}/", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") != p.ID {
+			respondJSON(w, http.StatusNotFound, map[string]any{"code": 404, "message": "not found"})
+			return
+		}
+		respondJSON(w, http.StatusOK, p)
+	})
+	return mux
+}
+
+var _ = Describe("object storage bucket product data sources", func() {
+	var (
+		ctx context.Context
+		svr *httptest.Server
+	)
+
+	BeforeEach(func() {
+		ctx = context.Background()
+		svr = httptest.NewServer(newBucketProductsMux())
+	})
+
+	AfterEach(func() { svr.Close() })
+
+	bucketProductConfig := func(id string) *objectStorageBucketProductModel {
+		return &objectStorageBucketProductModel{
+			ID: types.StringValue(id), Name: types.StringNull(), Description: types.StringNull(),
+			Active: types.BoolNull(), Unit: types.StringNull(),
+			Weight: types.Int64Null(), MicroCreditsPerUnit: types.Int64Null(),
+		}
+	}
+
+	DescribeTable("list Read populates products",
+		func(newDS func() datasource.DataSource) {
+			d := newDS()
+			d.(datasource.DataSourceWithConfigure).Configure(ctx, datasource.ConfigureRequest{ProviderData: newClientFromURL(svr.URL)}, &datasource.ConfigureResponse{})
+			sch := datasourceSchema(ctx, d)
+			resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+			d.Read(ctx, datasource.ReadRequest{}, resp)
+			Expect(resp.Diagnostics).To(BeEmpty())
+
+			var got types.String
+			Expect(resp.State.GetAttribute(ctx, path.Root("products").AtListIndex(0).AtName("id"), &got)).To(BeEmpty())
+			Expect(got.ValueString()).To(Equal("bucket-prod-1"))
+		},
+		Entry("bucket products", NewObjectStorageBucketProductsDataSource),
+		Entry("deprecated object storage products", NewObjectStorageProductsDataSource),
+	)
+
+	It("single Read fetches a bucket product by ID", func() {
+		d := NewObjectStorageBucketProductDataSource().(*computeProductDataSource[osmodel.BucketProduct, objectStorageBucketProductModel])
+		d.client = newClientFromURL(svr.URL)
+		sch := datasourceSchema(ctx, d)
+		cfg := makeDatasourceConfig(ctx, sch, bucketProductConfig("bucket-prod-1"))
+		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
+		Expect(resp.Diagnostics).To(BeEmpty())
+
+		var state objectStorageBucketProductModel
+		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
+		Expect(state.Name.ValueString()).To(Equal("standard"))
+		Expect(state.MicroCreditsPerUnit.ValueInt64()).To(Equal(int64(42)))
+	})
+
+	It("single Read errors when the bucket product does not exist", func() {
+		d := NewObjectStorageBucketProductDataSource().(*computeProductDataSource[osmodel.BucketProduct, objectStorageBucketProductModel])
+		d.client = newClientFromURL(svr.URL)
+		sch := datasourceSchema(ctx, d)
+		cfg := makeDatasourceConfig(ctx, sch, bucketProductConfig("nonexistent"))
+		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
+		Expect(resp.Diagnostics.HasError()).To(BeTrue())
+	})
+
+	It("deprecated single Read fetches via the bucket-products endpoint", func() {
+		d := NewObjectStorageProductDataSource().(*objectStorageProductDataSource)
+		d.client = newClientFromURL(svr.URL)
+		sch := datasourceSchema(ctx, d)
+		cfg := makeDatasourceConfig(ctx, sch, &objectStorageProductModel{
+			ID: types.StringValue("bucket-prod-1"), Name: types.StringNull(), Description: types.StringNull(),
+			Unit: types.StringNull(), MicroCreditsPerUnit: types.Int64Null(),
+			Weight: types.Int64Null(), Active: types.BoolNull(),
+		})
+		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+		d.Read(ctx, datasource.ReadRequest{Config: cfg}, resp)
+		Expect(resp.Diagnostics).To(BeEmpty())
+
+		var state objectStorageProductModel
+		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
+		Expect(state.Name.ValueString()).To(Equal("standard"))
+	})
+})
+
 // ─── vmImagesDataSource ───────────────────────────────────────────────────────
 
 var _ = Describe("vmImagesDataSource Read", func() {

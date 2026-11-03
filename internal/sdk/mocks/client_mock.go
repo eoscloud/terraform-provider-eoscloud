@@ -180,6 +180,20 @@ func (mr *MockClientMockRecorder) OSBucket() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OSBucket", reflect.TypeOf((*MockClient)(nil).OSBucket))
 }
 
+// OSBucketProduct mocks base method.
+func (m *MockClient) OSBucketProduct() sdk.OSBucketProductClient {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OSBucketProduct")
+	ret0, _ := ret[0].(sdk.OSBucketProductClient)
+	return ret0
+}
+
+// OSBucketProduct indicates an expected call of OSBucketProduct.
+func (mr *MockClientMockRecorder) OSBucketProduct() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OSBucketProduct", reflect.TypeOf((*MockClient)(nil).OSBucketProduct))
+}
+
 // OSDistrict mocks base method.
 func (m *MockClient) OSDistrict() sdk.OSDistrictClient {
 	m.ctrl.T.Helper()
@@ -192,20 +206,6 @@ func (m *MockClient) OSDistrict() sdk.OSDistrictClient {
 func (mr *MockClientMockRecorder) OSDistrict() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OSDistrict", reflect.TypeOf((*MockClient)(nil).OSDistrict))
-}
-
-// OSProduct mocks base method.
-func (m *MockClient) OSProduct() sdk.OSProductClient {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "OSProduct")
-	ret0, _ := ret[0].(sdk.OSProductClient)
-	return ret0
-}
-
-// OSProduct indicates an expected call of OSProduct.
-func (mr *MockClientMockRecorder) OSProduct() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OSProduct", reflect.TypeOf((*MockClient)(nil).OSProduct))
 }
 
 // OSUser mocks base method.
