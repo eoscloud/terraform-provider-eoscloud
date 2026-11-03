@@ -118,20 +118,16 @@ The provider selects an authentication method in the following precedence order:
 
 #### Token caching in client-credentials mode
 
-With client credentials, the provider caches the access token it obtains so
-later runs can reuse it. The token is stored in the OS keyring (service name
-`terraform-provider-eoscloud`) or, when no keyring is available, as a file in
-the token store directory (`token_store_dir` / `EOS_TOKEN_STORE_DIR`, default
-`$XDG_CONFIG_HOME/eosctl/tokens`). The SDK has no in-memory-only option. On
-shared CI runners, point `EOS_TOKEN_STORE_DIR` at an ephemeral directory that
-is removed after the job, so tokens do not outlive it.
+With client credentials, the provider keeps the access token in memory only
+and requests a new one with the client secret when it expires. Nothing is
+written to the OS keyring or the token store directory.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `token` | string | no | Bearer token for API authentication. Falls back to the `EOSCLOUD_TOKEN` environment variable |
 | `client_id` | string | no | OAuth2 client ID for client credentials flow. Falls back to `EOS_CLIENT_ID` |
 | `client_secret` | string | no | OAuth2 client secret for client credentials flow. Falls back to `EOS_CLIENT_SECRET` |
-| `token_store_dir` | string | no | Directory for cached tokens (device-flow tokens, and client-credentials access tokens when no OS keyring is available). Falls back to `EOS_TOKEN_STORE_DIR`, then `$XDG_CONFIG_HOME/eosctl/tokens` |
+| `token_store_dir` | string | no | Directory for cached device-flow tokens. Falls back to `EOS_TOKEN_STORE_DIR`, then `$XDG_CONFIG_HOME/eosctl/tokens` |
 | `domain` | string | no | Domain name of the eos cloud instance. Falls back to `EOS_BASE_DOMAIN` env var. Defaults to `eoscloud.io`. Must be a bare hostname; credentials are sent to it, so only use a trusted domain |
 
 ### Configuration directory

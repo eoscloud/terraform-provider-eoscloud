@@ -75,7 +75,7 @@ func (p *EoscloudProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 			},
 			"token_store_dir": schema.StringAttribute{
 				Optional:    true,
-				Description: "Directory where cached tokens are stored: device-flow tokens written by `eosctl login` or eoscloud-mcp, and, when the OS keyring is unavailable, access tokens cached by the OAuth2 client-credentials flow (otherwise those go to the OS keyring, service \"terraform-provider-eoscloud\"). On shared CI runners point this at an ephemeral directory. Falls back to EOS_TOKEN_STORE_DIR environment variable, then $XDG_CONFIG_HOME/eosctl/tokens (~/.config/eosctl/tokens when XDG_CONFIG_HOME is unset).",
+				Description: "Directory where cached device-flow tokens are stored (written by `eosctl login` or eoscloud-mcp). Client-credentials tokens are kept in memory only. Falls back to EOS_TOKEN_STORE_DIR environment variable, then $XDG_CONFIG_HOME/eosctl/tokens (~/.config/eosctl/tokens when XDG_CONFIG_HOME is unset).",
 			},
 		},
 	}
@@ -213,6 +213,9 @@ func authOption(ctx context.Context, settings providerSettings) (api.Option, dia
 	case settings.clientID != "" && settings.clientSecret != "":
 		// Tier 2: client credentials flow.
 		tflog.Debug(ctx, "auth: using client credentials flow", map[string]any{"client_id": settings.clientID})
+		// The SDK keeps client-credentials tokens in memory only; the keyring
+		// service and token store dir are only used when the token store is
+		// cleared, to remove tokens persisted by earlier versions.
 		credentialFlowOptions := []auth.ClientCredentialsConfigOption{
 			auth.WithClientCredentialsKeyringServiceName("terraform-provider-eoscloud"),
 			auth.WithClientCredentialsAuthBaseURL(authBaseURL),
