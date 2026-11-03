@@ -26,13 +26,6 @@ terraform {
 }
 ```
 
-Configurations that still use the earlier source address
-`dl.eoslabs.dev/eos/eoscloud` switch once with:
-
-```shell
-terraform state replace-provider dl.eoslabs.dev/eos/eoscloud eoscloud/eoscloud
-```
-
 Every [release](https://github.com/eoscloud/terraform-provider-eoscloud/releases)
 also has the provider archives with `SHA256SUMS` and its signature
 `SHA256SUMS.sig`.
@@ -118,13 +111,28 @@ The provider selects an authentication method in the following precedence order:
 2. **OAuth2 client credentials** — set `client_id` + `client_secret` (or the `EOS_CLIENT_ID` / `EOS_CLIENT_SECRET` environment variables).
 3. **Cached device-flow token** — if neither of the above is configured, the provider reads the token cached by `eosctl login` or `eoscloud-mcp` from `$XDG_CONFIG_HOME/eosctl/tokens` (override with `token_store_dir` or `EOS_TOKEN_STORE_DIR`; see [Configuration directory](#configuration-directory)). Interactive device flow is **never** triggered from Terraform — only existing cached tokens are consumed. If the cached token is expired and has no refresh token, the provider fails with an actionable error.
 
+> **Trust the domain.** The bearer token and the client secret are sent to
+> `auth.<domain>` and `<service>.<domain>`, so `domain` (or `EOS_BASE_DOMAIN`)
+> must point at an instance you trust. It must be a bare hostname such as
+> `eoscloud.io`: no scheme, port, path or userinfo.
+
+#### Token caching in client-credentials mode
+
+With client credentials, the provider caches the access token it obtains so
+later runs can reuse it. The token is stored in the OS keyring (service name
+`terraform-provider-eoscloud`) or, when no keyring is available, as a file in
+the token store directory (`token_store_dir` / `EOS_TOKEN_STORE_DIR`, default
+`$XDG_CONFIG_HOME/eosctl/tokens`). The SDK has no in-memory-only option. On
+shared CI runners, point `EOS_TOKEN_STORE_DIR` at an ephemeral directory that
+is removed after the job, so tokens do not outlive it.
+
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `token` | string | no | Bearer token for API authentication. Falls back to the `EOSCLOUD_TOKEN` environment variable |
 | `client_id` | string | no | OAuth2 client ID for client credentials flow. Falls back to `EOS_CLIENT_ID` |
 | `client_secret` | string | no | OAuth2 client secret for client credentials flow. Falls back to `EOS_CLIENT_SECRET` |
-| `token_store_dir` | string | no | Directory for cached device-flow tokens. Falls back to `EOS_TOKEN_STORE_DIR`, then `$XDG_CONFIG_HOME/eosctl/tokens` |
-| `domain` | string | no | Domain name of the eos cloud instance. Falls back to `EOS_BASE_DOMAIN` env var. Defaults to `eoscloud.io` |
+| `token_store_dir` | string | no | Directory for cached tokens (device-flow tokens, and client-credentials access tokens when no OS keyring is available). Falls back to `EOS_TOKEN_STORE_DIR`, then `$XDG_CONFIG_HOME/eosctl/tokens` |
+| `domain` | string | no | Domain name of the eos cloud instance. Falls back to `EOS_BASE_DOMAIN` env var. Defaults to `eoscloud.io`. Must be a bare hostname; credentials are sent to it, so only use a trusted domain |
 
 ### Configuration directory
 
@@ -269,6 +277,10 @@ resource "eoscloud_vm" "example" {
 | `description` | string | no | yes | VM description |
 | `disk_size` | number | yes | no | Root disk size in MB |
 | `user_data` | string | no | no | Raw cloud-init user data applied at first boot (base64-encoded by the provider) |
+
+> `user_data` is marked sensitive, so Terraform hides it in plan output, but it
+> is still stored in the state file in plaintext. Store state in an encrypted
+> backend and restrict access to it; do not put long-lived secrets in user data.
 
 **Computed:** `id`, `ipv4`, `ipv6`, `status`, `power_state`, `created_at`, `updated_at`
 

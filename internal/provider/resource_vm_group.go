@@ -127,6 +127,13 @@ func (r *vmGroupResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, grp.ID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	if err := r.waitVMGroupReady(ctx, grp.ID); err != nil {
 		resp.Diagnostics.AddError("Error waiting for VM group to be ready", err.Error())
 		return

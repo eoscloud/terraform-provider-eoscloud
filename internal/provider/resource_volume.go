@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -11,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"go.eoscloud.io/go-eoscloud/eoscloud/compute/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -76,6 +78,9 @@ func (r *volumeResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"capacity": schema.Int64Attribute{
 				Required:    true,
 				Description: "Volume capacity in MB.",
+				Validators: []validator.Int64{
+					int64validator.AtLeast(1),
+				},
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplaceIf(
 						capacityShrinkRequiresReplace,
@@ -161,6 +166,13 @@ func (r *volumeResource) Create(ctx context.Context, req resource.CreateRequest,
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating volume", err.Error())
+		return
+	}
+
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, vol.ID)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

@@ -90,6 +90,13 @@ func (r *volumeAttachmentResource) Create(ctx context.Context, req resource.Crea
 		return
 	}
 
+	// The plan holds only configured values, so it is already a valid state.
+	// Save it before waiting so a failure leaves a tainted resource.
+	resp.Diagnostics.Append(savePartialStateWithoutID(req.Plan, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	err = waitForStatus(ctx, vol.ID, func(ctx context.Context, id string) (string, bool, error) {
 		v, e := r.client.Volume().Get(ctx, id, nil)
 		if e != nil {

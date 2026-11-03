@@ -119,6 +119,13 @@ func (r *aclResource) Create(ctx context.Context, req resource.CreateRequest, re
 		return
 	}
 
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, acl.ID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	err = waitForStatus(ctx, acl.ID, func(ctx context.Context, id string) (string, bool, error) {
 		a, e := r.client.ACL().Get(ctx, id, nil)
 		if e != nil {

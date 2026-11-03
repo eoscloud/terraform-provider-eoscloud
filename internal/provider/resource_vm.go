@@ -4,12 +4,14 @@ import (
 	"context"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"go.eoscloud.io/go-eoscloud/eoscloud/compute/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -107,12 +109,16 @@ func (r *vmResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *r
 			"disk_size": schema.Int64Attribute{
 				Required:    true,
 				Description: "Disk size in MB.",
+				Validators: []validator.Int64{
+					int64validator.AtLeast(1),
+				},
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
 			},
 			"user_data": schema.StringAttribute{
-				Optional: true,
+				Optional:  true,
+				Sensitive: true,
 				Description: "Raw cloud-init user data applied to the VM at first boot. " +
 					"The provider base64-encodes it before sending to the API. Only " +
 					"consumed at creation; changing it forces the VM to be replaced.",
@@ -197,6 +203,13 @@ func (r *vmResource) Create(ctx context.Context, req resource.CreateRequest, res
 	vm, err := r.client.VM().Create(ctx, createReq)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating VM", err.Error())
+		return
+	}
+
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, vm.ID)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

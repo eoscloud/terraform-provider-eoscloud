@@ -5,12 +5,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"go.eoscloud.io/go-eoscloud/eoscloud/compute/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -111,12 +113,18 @@ func (r *aclRuleResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Computed:    true,
 				ElementType: types.StringType,
 				Description: "Source selectors: IP ranges or addresses, or \"@<id>\" / \"+<id>\".",
+				Validators: []validator.List{
+					listvalidator.ValueStringsAre(aclSelectorValidator()),
+				},
 			},
 			"destinations": schema.ListAttribute{
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
 				Description: "Destination selectors: IP ranges or addresses, or \"@<id>\" / \"+<id>\".",
+				Validators: []validator.List{
+					listvalidator.ValueStringsAre(aclSelectorValidator()),
+				},
 			},
 			"source_ports": schema.ListAttribute{
 				Optional:    true,
@@ -187,6 +195,13 @@ func (r *aclRuleResource) Create(ctx context.Context, req resource.CreateRequest
 	rule, err := r.client.ACLRule().Create(ctx, createReq)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating ACL rule", err.Error())
+		return
+	}
+
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, rule.ID)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

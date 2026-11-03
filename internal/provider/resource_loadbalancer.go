@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -11,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"go.eoscloud.io/go-eoscloud/eoscloud/compute/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -109,6 +111,9 @@ func (r *loadBalancerResource) Schema(_ context.Context, _ resource.SchemaReques
 			"ip_family": schema.Int64Attribute{
 				Required:    true,
 				Description: "IP address family: 4 for IPv4, 6 for IPv6.",
+				Validators: []validator.Int64{
+					int64validator.OneOf(4, 6),
+				},
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
@@ -165,6 +170,13 @@ func (r *loadBalancerResource) Create(ctx context.Context, req resource.CreateRe
 	lb, err := r.client.LoadBalancer().Create(ctx, createReq)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating load balancer", err.Error())
+		return
+	}
+
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, lb.ID)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

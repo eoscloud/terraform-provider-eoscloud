@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	eoscloud "go.eoscloud.io/go-eoscloud/eoscloud"
@@ -60,7 +61,8 @@ func (p *EoscloudProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 			},
 			"domain": schema.StringAttribute{
 				Optional:    true,
-				Description: "Domain name of the eos cloud instance (e.g. eoscloud.io). Falls back to EOS_BASE_DOMAIN environment variable. Defaults to eoslabs.dev.",
+				Validators:  []validator.String{domainValidator()},
+				Description: "Domain name of the eos cloud instance (e.g. eoscloud.io). Falls back to EOS_BASE_DOMAIN environment variable. Defaults to eoscloud.io. Must be a bare hostname (no scheme, port or path). The token and client secret are sent to auth.<domain> and <service>.<domain>, so only use a domain you trust.",
 			},
 			"client_id": schema.StringAttribute{
 				Optional:    true,
@@ -73,7 +75,7 @@ func (p *EoscloudProvider) Schema(_ context.Context, _ provider.SchemaRequest, r
 			},
 			"token_store_dir": schema.StringAttribute{
 				Optional:    true,
-				Description: "Directory where cached device-flow tokens are stored (written by `eosctl login` or eoscloud-mcp). Falls back to EOS_TOKEN_STORE_DIR environment variable, then $XDG_CONFIG_HOME/eosctl/tokens (~/.config/eosctl/tokens when XDG_CONFIG_HOME is unset).",
+				Description: "Directory where cached tokens are stored: device-flow tokens written by `eosctl login` or eoscloud-mcp, and, when the OS keyring is unavailable, access tokens cached by the OAuth2 client-credentials flow (otherwise those go to the OS keyring, service \"terraform-provider-eoscloud\"). On shared CI runners point this at an ephemeral directory. Falls back to EOS_TOKEN_STORE_DIR environment variable, then $XDG_CONFIG_HOME/eosctl/tokens (~/.config/eosctl/tokens when XDG_CONFIG_HOME is unset).",
 			},
 		},
 	}
@@ -108,6 +110,14 @@ func (p *EoscloudProvider) Configure(ctx context.Context, req provider.Configure
 		clientSecret:  attrOrEnv(config.ClientSecret, "EOS_CLIENT_SECRET"),
 		domain:        resolveDomain(config.Domain),
 		tokenStoreDir: tokenStoreDir,
+	}
+
+	// The schema validator covers the attribute; this also covers the
+	// EOS_BASE_DOMAIN fallback. The domain is embedded in URLs that receive
+	// credentials, so refuse anything but a bare hostname.
+	if err := checkDomain(settings.domain); err != nil {
+		resp.Diagnostics.AddError("Invalid domain", err.Error())
+		return
 	}
 
 	authOpt, diags := authOption(ctx, settings)

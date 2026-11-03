@@ -150,6 +150,16 @@ func (r *objectStorageUserResource) Create(ctx context.Context, req resource.Cre
 	plan.AccessKey = types.StringValue(acct.AccessKey)
 	plan.SecretKey = types.StringValue(acct.SecretKey)
 
+	// Persist the id and the create-only credentials immediately: they are
+	// lost if a later step fails, and the secret key cannot be read again.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, acct.ID,
+		partialAttr{"access_key", acct.AccessKey},
+		partialAttr{"secret_key", acct.SecretKey},
+	)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	err = waitForStatus(ctx, acct.ID, func(ctx context.Context, id string) (string, bool, error) {
 		a, e := r.client.OSUser().Get(ctx, id, nil)
 		if e != nil {

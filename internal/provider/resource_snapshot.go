@@ -108,6 +108,13 @@ func (r *snapshotResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, snap.ID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	err = waitForStatus(ctx, snap.ID, func(ctx context.Context, id string) (string, bool, error) {
 		s, e := r.client.VMSnapshot().Get(ctx, id, nil)
 		if e != nil {
