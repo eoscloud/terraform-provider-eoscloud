@@ -1,3 +1,11 @@
+# [0.14.3](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.2...v0.14.3) - 2026-11-03
+
+### 🐛 Bug Fixes
+
+- _(deps)_ update go-eoscloud to v0.3.2 (#20) [_(e46554b)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/e46554b19beae82b3265335c5db61739ec93bf17)
+
+- harden input validation, create error handling and release artifacts (#18) [_(8d3de66)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/8d3de6673e081aa258cc9d966294142d7359b689)
+
 # [0.14.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.1...v0.14.2) - 2026-11-03
 
 ### 🐛 Bug Fixes
