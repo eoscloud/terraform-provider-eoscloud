@@ -79,7 +79,7 @@ jobs:
         with:
           distribution: goreleaser
           version: '~> v2'
-          args: release --clean --skip=publish,sign
+          args: release --clean --skip=publish,sign,sbom
         env:
           # HEAD can carry several tags (a dev build and a feature tag).
           GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.tag }}

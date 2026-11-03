@@ -33,6 +33,11 @@ archives:
   - name_template: "terraform-provider-eoscloud_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats: [zip]
 
+# SPDX/syft SBOM per archive, uploaded with the release. Needs syft on PATH
+# (goreleaser.yaml installs it; the internal build skips this with --skip=sbom).
+sboms:
+  - artifacts: archive
+
 checksum:
   name_template: "terraform-provider-eoscloud_{{ .Version }}_SHA256SUMS"
   algorithm: sha256
