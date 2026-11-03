@@ -142,6 +142,13 @@ func (r *templateResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, tmpl.ID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	err = waitForStatus(ctx, tmpl.ID, func(ctx context.Context, id string) (string, bool, error) {
 		t, e := r.client.VMTemplate().Get(ctx, id, nil)
 		if e != nil {

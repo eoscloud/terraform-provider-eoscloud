@@ -129,6 +129,13 @@ func (r *peeringGroupResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, grp.ID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	if err := r.waitPeeringGroupReady(ctx, grp.ID); err != nil {
 		resp.Diagnostics.AddError("Error waiting for peering group to be ready", err.Error())
 		return

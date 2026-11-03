@@ -90,6 +90,13 @@ func (r *publicIPAttachmentResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
+	// The plan holds only configured values, so it is already a valid state.
+	// Save it before waiting so a failure leaves a tainted resource.
+	resp.Diagnostics.Append(savePartialStateWithoutID(req.Plan, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	err = waitForStatus(ctx, pip.ID, func(ctx context.Context, id string) (string, bool, error) {
 		p, e := r.client.PublicIP().Get(ctx, id, nil)
 		if e != nil {

@@ -4,12 +4,14 @@ import (
 	"context"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"go.eoscloud.io/go-eoscloud/eoscloud/organization/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -66,6 +68,9 @@ func (r *clientCredentialResource) Schema(_ context.Context, _ resource.SchemaRe
 			"assignment_type": schema.StringAttribute{
 				Required:    true,
 				Description: "Type of the assignment target: \"organization\" or \"realm\".",
+				Validators: []validator.String{
+					stringvalidator.OneOf("organization", "realm"),
+				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -79,6 +84,9 @@ func (r *clientCredentialResource) Schema(_ context.Context, _ resource.SchemaRe
 			"expires_at": schema.StringAttribute{
 				Required:    true,
 				Description: "RFC3339 timestamp at which the credential expires.",
+				Validators: []validator.String{
+					rfc3339Validator(),
+				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},

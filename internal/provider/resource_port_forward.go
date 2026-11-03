@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"go.eoscloud.io/go-eoscloud/eoscloud/compute/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -93,6 +94,9 @@ func (r *portForwardResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"target": schema.StringAttribute{
 				Required:    true,
 				Description: "Target for forwarded traffic: an IP address, or \"@<id>\".",
+				Validators: []validator.String{
+					portForwardTargetValidator(),
+				},
 			},
 			"description": schema.StringAttribute{
 				Optional: true,
@@ -145,6 +149,13 @@ func (r *portForwardResource) Create(ctx context.Context, req resource.CreateReq
 	pf, err := r.client.PortForward().Create(ctx, createReq)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating port forward", err.Error())
+		return
+	}
+
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, pf.ID)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

@@ -4,12 +4,14 @@ import (
 	"context"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	osmodel "go.eoscloud.io/go-eoscloud/eoscloud/object_storage/model"
 	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
@@ -81,6 +83,9 @@ func (r *objectStorageBucketResource) Schema(_ context.Context, _ resource.Schem
 			"quota": schema.Int64Attribute{
 				Required:    true,
 				Description: "Storage quota for the bucket in MB. Can only be increased; use the Grow action. To reduce quota, recreate the bucket.",
+				Validators: []validator.Int64{
+					int64validator.AtLeast(1),
+				},
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplaceIf(
 						bucketQuotaShrinkRequiresReplace,
@@ -162,6 +167,13 @@ func (r *objectStorageBucketResource) Create(ctx context.Context, req resource.C
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating object storage bucket", err.Error())
+		return
+	}
+
+	// Persist the id now so a failure below leaves a tainted resource in state
+	// instead of an orphan.
+	resp.Diagnostics.Append(savePartialState(ctx, req.Plan, &resp.State, bucket.ID)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 

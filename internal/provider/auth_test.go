@@ -21,7 +21,7 @@ import (
 // DeleteAll cleanup so the developer's keyring is not polluted across runs.
 var _ = Describe("loadDeviceFlowTokenSource", func() {
 	ctx := context.Background()
-	const authBaseURL = "https://auth.eoslabs.dev"
+	const authBaseURL = "https://auth.example.com"
 
 	uniqueService := func() string {
 		var b [8]byte
