@@ -1,3 +1,9 @@
+# [0.14.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.1...v0.14.2) - 2026-11-03
+
+### 🐛 Bug Fixes
+
+- Remove deprecated products and use typed products APIs (#16) [_(20999da)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/20999dae1a757707d484d1dd2524c173783760a9)
+
 # [0.14.1](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.0...v0.14.1) - 2026-11-02
 
 ### 🐛 Bug Fixes
