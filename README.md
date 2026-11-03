@@ -227,6 +227,7 @@ resource "eoscloud_acl_rule" "allow_http" {
 | Argument | Type | Required | Mutable | Description |
 |---|---|---|---|---|
 | `acl_id` | string | yes | no | Parent ACL ID |
+| `name` | string | no | yes | Rule name |
 | `action` | string | no | yes | Rule action: `allow` or `drop` |
 | `protocol` | string | no | yes | Protocol: `tcp`, `udp`, `icmp4`, `icmp6`, or `any` |
 | `sources` | list(string) | no | yes | Source IP ranges |
@@ -267,6 +268,7 @@ resource "eoscloud_vm" "example" {
 | `name` | string | yes | no | VM name |
 | `description` | string | no | yes | VM description |
 | `disk_size` | number | yes | no | Root disk size in MB |
+| `user_data` | string | no | no | Raw cloud-init user data applied at first boot (base64-encoded by the provider) |
 
 **Computed:** `id`, `ipv4`, `ipv6`, `status`, `power_state`, `created_at`, `updated_at`
 
@@ -292,7 +294,7 @@ resource "eoscloud_volume" "example" {
 | `description` | string | no | yes | Volume description |
 | `capacity` | number | yes | yes | Volume size in MB (can only grow) |
 
-**Computed:** `id`, `label`, `capacity`, `root_disk`, `vm_id`, `status`, `created_at`, `updated_at`
+**Computed:** `id`, `label`, `root_disk`, `vm_id`, `status`, `created_at`, `updated_at`
 
 `label` is the serial the block device is given when the volume is attached to a VM (e.g. `incus_<name>`, with dashes in the name doubled).
 
@@ -324,15 +326,17 @@ Allocates a public IP address on a network.
 
 ```hcl
 resource "eoscloud_public_ip" "example" {
-  network_id = eoscloud_network.example.id
-  ip_family  = 4
+  network_id  = eoscloud_network.example.id
+  ip_family   = 4
+  description = "Web server IP"
 }
 ```
 
-| Argument | Type | Required | Description |
-|---|---|---|---|
-| `network_id` | string | yes | Network ID |
-| `ip_family` | number | yes | IP address family: `4` for IPv4, `6` for IPv6 |
+| Argument | Type | Required | Mutable | Description |
+|---|---|---|---|---|
+| `network_id` | string | yes | no | Network ID |
+| `ip_family` | number | yes | no | IP address family: `4` for IPv4, `6` for IPv6 |
+| `description` | string | no | yes | Public IP description |
 
 **Computed:** `id`, `ip`, `default`, `vm_id`, `status`, `created_at`, `updated_at`
 
@@ -378,6 +382,7 @@ resource "eoscloud_port_forward" "example" {
 |---|---|---|---|---|
 | `network_id` | string | yes | no | Network ID |
 | `listener_id` | string | yes | no | Public IP (listener) ID |
+| `name` | string | no | yes | Rule name |
 | `protocol` | string | yes | yes | Protocol: `tcp` or `udp` |
 | `source_ports` | list(string) | no | yes | Incoming port ranges on the public IP |
 | `destination_ports` | list(string) | no | yes | Target port ranges on the VM |
@@ -394,14 +399,14 @@ Manages a load balancer that distributes traffic to a target group.
 
 ```hcl
 resource "eoscloud_load_balancer" "example" {
-  name             = "my-load-balancer"
-  protocol         = "tcp"
-  source_ports     = ["80", "443"]
+  name              = "my-load-balancer"
+  protocol          = "tcp"
+  source_ports      = ["80", "443"]
   destination_ports = ["8080", "8443"]
-  district_id      = "district-id"
-  target_group_id  = "target-group-id"
-  ip_family        = 4
-  description      = "Public entry point for the web tier"
+  district_id       = "district-id"
+  target_group_id   = "target-group-id"
+  ip_family         = 4
+  description       = "Public entry point for the web tier"
 }
 ```
 
@@ -417,6 +422,54 @@ resource "eoscloud_load_balancer" "example" {
 | `description` | string | no | yes | Load balancer description |
 
 **Computed:** `id`, `listener`, `product_id`, `status`, `created_at`, `updated_at`
+
+---
+
+### `eoscloud_vm_group`
+
+Manages a group of VMs within a district.
+
+```hcl
+resource "eoscloud_vm_group" "example" {
+  district_id = "district-id"
+  name        = "web-servers"
+  description = "Web tier"
+  vm_ids      = [eoscloud_vm.example.id]
+}
+```
+
+| Argument | Type | Required | Mutable | Description |
+|---|---|---|---|---|
+| `district_id` | string | yes | no | District (availability zone) ID |
+| `name` | string | yes | yes | VM group name |
+| `description` | string | no | yes | VM group description |
+| `vm_ids` | list(string) | no | yes | IDs of the VMs that belong to the group |
+
+**Computed:** `id`, `status`, `created_at`, `updated_at`
+
+---
+
+### `eoscloud_peering_group`
+
+Manages a peering group that connects networks within a district.
+
+```hcl
+resource "eoscloud_peering_group" "example" {
+  district_id = "district-id"
+  name        = "backend-peering"
+  description = "Peers the app and database networks"
+  network_ids = [eoscloud_network.app.id, eoscloud_network.db.id]
+}
+```
+
+| Argument | Type | Required | Mutable | Description |
+|---|---|---|---|---|
+| `district_id` | string | yes | no | District (availability zone) ID |
+| `name` | string | yes | yes | Peering group name |
+| `description` | string | no | yes | Peering group description |
+| `network_ids` | set(string) | no | yes | IDs of the networks that belong to the group |
+
+**Computed:** `id`, `status`, `created_at`, `updated_at`
 
 ---
 
@@ -459,6 +512,57 @@ resource "eoscloud_template" "example" {
 | `description` | string | no | Template description |
 
 **Computed:** `id`, `block_id`, `image_id`, `disk_size`, `status`, `created_at`, `updated_at`
+
+---
+
+### `eoscloud_object_storage_bucket`
+
+Manages an object storage bucket.
+
+```hcl
+data "eoscloud_object_storage_districts" "all" {}
+data "eoscloud_object_storage_bucket_products" "all" {}
+
+resource "eoscloud_object_storage_bucket" "example" {
+  district_id = data.eoscloud_object_storage_districts.all.districts[0].id
+  product_id  = [for p in data.eoscloud_object_storage_bucket_products.all.products : p.id if p.active][0]
+  name        = "my-bucket"
+  description = "Application assets"
+  quota       = 10000
+}
+```
+
+| Argument | Type | Required | Mutable | Description |
+|---|---|---|---|---|
+| `district_id` | string | yes | no | Object storage district ID |
+| `product_id` | string | yes | no | Bucket product (storage tier) ID |
+| `name` | string | yes | no | Bucket name |
+| `description` | string | no | yes | Bucket description |
+| `quota` | number | yes | yes | Storage quota in MB (can only grow; decreasing it recreates the bucket) |
+
+**Computed:** `id`, `status`, `created_at`, `updated_at`
+
+---
+
+### `eoscloud_object_storage_user`
+
+Manages an object storage user, the S3 credential-bearing principal. Creating one returns an access key / secret key pair.
+
+```hcl
+resource "eoscloud_object_storage_user" "example" {
+  district_id = data.eoscloud_object_storage_districts.all.districts[0].id
+  name        = "app-user"
+  description = "S3 credentials for the application"
+}
+```
+
+| Argument | Type | Required | Mutable | Description |
+|---|---|---|---|---|
+| `district_id` | string | yes | no | Object storage district ID |
+| `name` | string | yes | no | User name |
+| `description` | string | no | yes | User description |
+
+**Computed:** `id`, `user_id`, `access_key`, `secret_key` (sensitive, only returned by the API on creation; not populated on import), `status`, `created_at`, `updated_at`
 
 ---
 
@@ -562,6 +666,22 @@ data "eoscloud_block" "example" {
 
 ---
 
+### `eoscloud_districts` / `eoscloud_district`
+
+Lists all compute districts (availability zones), or looks up a single one by ID.
+
+```hcl
+data "eoscloud_districts" "all" {}
+
+data "eoscloud_district" "example" {
+  id = "district-id"
+}
+```
+
+**Exported:** `id`, `region_id`, `slug`, `datacenter` (the list variant exports them as `districts`)
+
+---
+
 ### `eoscloud_vm_products` / `eoscloud_vm_product`
 
 Lists all VM products (sizes), or looks up a single one by ID.
@@ -622,6 +742,44 @@ data "eoscloud_product" "example" {
 
 ---
 
+### `eoscloud_object_storage_districts` / `eoscloud_object_storage_district`
+
+Lists all object storage districts, or looks up a single one by ID.
+
+```hcl
+data "eoscloud_object_storage_districts" "all" {}
+
+data "eoscloud_object_storage_district" "example" {
+  id = "district-id"
+}
+```
+
+**Exported:** `id`, `region_id`, `slug`, `block_storage_url` (the list variant exports them as `districts`)
+
+---
+
+### `eoscloud_object_storage_bucket_products` / `eoscloud_object_storage_bucket_product`
+
+Lists all object storage bucket products, or looks up a single one by ID.
+
+```hcl
+data "eoscloud_object_storage_bucket_products" "all" {}
+
+data "eoscloud_object_storage_bucket_product" "example" {
+  id = "product-id"
+}
+```
+
+**Exported:** `id`, `name`, `description`, `active`, `unit`, `weight`, `micro_credits_per_unit` (the list variant exports them as `products`)
+
+---
+
+### `eoscloud_object_storage_products` / `eoscloud_object_storage_product` (deprecated)
+
+Deprecated: use `eoscloud_object_storage_bucket_products` / `eoscloud_object_storage_bucket_product` instead. Backed by the bucket products endpoint and exports the same attributes.
+
+---
+
 ### `eoscloud_vm_images`
 
 Lists all available VM images.
@@ -652,6 +810,28 @@ data "eoscloud_vm_image" "example" {
 
 ---
 
+### `eoscloud_network_public_ips`
+
+Lists the public IPs of a network, including the default IPv4/IPv6 addresses the platform creates for it automatically.
+
+```hcl
+data "eoscloud_network_public_ips" "example" {
+  network_id = eoscloud_network.example.id
+}
+
+output "default_ips" {
+  value = [for ip in data.eoscloud_network_public_ips.example.public_ips : ip.ip if ip.default]
+}
+```
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `network_id` | string | yes | ID of the network to list public IPs for |
+
+**Exported:** `public_ips` — list of objects with `id`, `network_id`, `ip`, `ip_family`, `default`, `vm_id`, `description`, `status`, `created_at`, `updated_at`
+
+---
+
 ### `eoscloud_members`
 
 Lists members assigned to an organization or realm.
@@ -676,17 +856,19 @@ data "eoscloud_members" "example" {
 
 ```hcl
 provider "eoscloud" {
-  realm = var.realm_id
+  # Authentication via EOSCLOUD_TOKEN, EOS_CLIENT_ID/EOS_CLIENT_SECRET or a cached `eosctl login`.
 }
 
 data "eoscloud_blocks" "all" {}
+data "eoscloud_districts" "all" {}
 data "eoscloud_vm_products" "all" {}
 data "eoscloud_vm_images" "all" {}
 
 locals {
-  block_id   = data.eoscloud_blocks.all.blocks[0].id
-  product_id = [for p in data.eoscloud_vm_products.all.products : p.id if p.active][0]
-  image_id   = [for i in data.eoscloud_vm_images.all.vm_images : i.id if i.name == "debian-12"][0]
+  block_id    = data.eoscloud_blocks.all.blocks[0].id
+  district_id = data.eoscloud_districts.all.districts[0].id
+  product_id  = [for p in data.eoscloud_vm_products.all.products : p.id if p.active][0]
+  image_id    = [for i in data.eoscloud_vm_images.all.vm_images : i.id if i.name == "debian-12"][0]
 }
 
 resource "eoscloud_acl" "main" {
@@ -733,7 +915,7 @@ resource "eoscloud_load_balancer" "web" {
   protocol          = "tcp"
   source_ports      = ["80", "443"]
   destination_ports = ["8080", "8443"]
-  district_id       = local.block_id
+  district_id       = local.district_id
   target_group_id   = "target-group-id"
   ip_family         = 4
 }

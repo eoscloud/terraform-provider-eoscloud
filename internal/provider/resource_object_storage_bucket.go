@@ -66,7 +66,7 @@ func (r *objectStorageBucketResource) Schema(_ context.Context, _ resource.Schem
 			},
 			"product_id": schema.StringAttribute{
 				Required:    true,
-				Description: "ID of the object storage product (storage tier). Use the eoscloud_object_storage_products data source to discover available products.",
+				Description: "ID of the object storage product (storage tier). Use the eoscloud_object_storage_bucket_products data source to discover available products.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},

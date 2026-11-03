@@ -28,7 +28,7 @@ type Client interface {
 	OSUser() OSUserClient
 	OSBucket() OSBucketClient
 	OSDistrict() OSDistrictClient
-	OSProduct() OSProductClient
+	OSBucketProduct() OSBucketProductClient
 
 	// Organization resources
 	Realm() RealmClient
