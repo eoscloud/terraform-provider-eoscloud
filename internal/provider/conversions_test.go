@@ -604,14 +604,14 @@ var _ = Describe("typed compute product conversions", func() {
 		m, diags := vmProductAPIToModel(ctx, &model.VMProduct{
 			ID: "vm-prod-1", Name: "d4", Active: true, BlockIds: []string{"block-1"},
 			Unit: model.UnitMinutes, Weight: 3, MicroCreditsPerUnit: 42,
-			Architecture: model.ArchitectureAmd64, Optimization: model.OptimizationGeneral,
+			Architecture: model.ArchitectureAmd64, Category: model.VMProductCategoryStandard,
 			CPUCount: 4, RAMSize: 8192, NICSpeed: 1000,
 		})
 		Expect(diags).To(BeEmpty())
 		Expect(m.ID.ValueString()).To(Equal("vm-prod-1"))
 		Expect(m.Unit.ValueString()).To(Equal("minutes"))
 		Expect(m.Architecture.ValueString()).To(Equal("amd64"))
-		Expect(m.Optimization.ValueString()).To(Equal("d"))
+		Expect(m.Category.ValueString()).To(Equal("standard"))
 		Expect(m.CPUCount.ValueInt64()).To(Equal(int64(4)))
 		Expect(m.RAMSize.ValueInt64()).To(Equal(int64(8192)))
 		Expect(m.NICSpeed.ValueInt64()).To(Equal(int64(1000)))

@@ -706,7 +706,7 @@ output "amd64_4cpu" {
 }
 ```
 
-**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `architecture`, `optimization`, `cpu_count`, `ram_size`, `nic_speed` (the list variant exports them as `products`)
+**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `architecture`, `category`, `cpu_count`, `ram_size`, `nic_speed` (the list variant exports them as `products`)
 
 ---
 

@@ -11,7 +11,7 @@ require (
 	github.com/hashicorp/terraform-plugin-log v0.11.0
 	github.com/onsi/ginkgo/v2 v2.34.0
 	github.com/onsi/gomega v1.44.0
-	go.eoscloud.io/go-eoscloud v0.3.2
+	go.eoscloud.io/go-eoscloud v0.4.0
 	go.uber.org/mock v0.6.0
 	golang.org/x/oauth2 v0.37.0
 )

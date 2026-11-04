@@ -112,7 +112,7 @@ func listAllComputeProducts(ctx context.Context, c sdk.Client) ([]productModel, 
 					return productBase{p.ID, p.Name, p.Description, p.Active, p.BlockIds, string(p.Unit), p.Weight, p.MicroCreditsPerUnit},
 						map[string]any{
 							"architecture": p.Architecture,
-							"optimization": p.Optimization,
+							"category":     p.Category,
 							"cpu_count":    p.CPUCount,
 							"ram_size":     p.RAMSize,
 							"nic_speed":    p.NICSpeed,
