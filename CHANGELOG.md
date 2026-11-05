@@ -1,3 +1,9 @@
+# [0.15.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.3...v0.15.0) - 2026-11-05
+
+### 🚀 Features
+
+- _(compute)_ Adapt products model (#21) [_(96a6ac5)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/96a6ac55fa7bf2a36d630f3e7d4fbc4b98fd1659)
+
 # [0.14.3](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.14.2...v0.14.3) - 2026-11-03
 
 ### 🐛 Bug Fixes
