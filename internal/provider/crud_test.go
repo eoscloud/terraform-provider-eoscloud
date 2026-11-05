@@ -2729,7 +2729,7 @@ var _ = Describe("typed compute product data sources", func() {
 			ID: types.StringValue("vm-prod-1"), Name: types.StringNull(), Description: types.StringNull(),
 			Active: types.BoolNull(), BlockIds: types.ListNull(types.StringType), Unit: types.StringNull(),
 			Weight: types.Int64Null(), MicroCreditsPerUnit: types.Int64Null(),
-			Architecture: types.StringNull(), Optimization: types.StringNull(),
+			Architecture: types.StringNull(), Category: types.StringNull(),
 			CPUCount: types.Int64Null(), RAMSize: types.Int64Null(), NICSpeed: types.Int64Null(),
 		})
 		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
@@ -2750,7 +2750,7 @@ var _ = Describe("typed compute product data sources", func() {
 			ID: types.StringValue("nonexistent"), Name: types.StringNull(), Description: types.StringNull(),
 			Active: types.BoolNull(), BlockIds: types.ListNull(types.StringType), Unit: types.StringNull(),
 			Weight: types.Int64Null(), MicroCreditsPerUnit: types.Int64Null(),
-			Architecture: types.StringNull(), Optimization: types.StringNull(),
+			Architecture: types.StringNull(), Category: types.StringNull(),
 			CPUCount: types.Int64Null(), RAMSize: types.Int64Null(), NICSpeed: types.Int64Null(),
 		})
 		resp := &datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}

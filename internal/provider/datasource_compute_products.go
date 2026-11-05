@@ -189,7 +189,7 @@ type vmProductModel struct {
 	Weight              types.Int64  `tfsdk:"weight"`
 	MicroCreditsPerUnit types.Int64  `tfsdk:"micro_credits_per_unit"`
 	Architecture        types.String `tfsdk:"architecture"`
-	Optimization        types.String `tfsdk:"optimization"`
+	Category            types.String `tfsdk:"category"`
 	CPUCount            types.Int64  `tfsdk:"cpu_count"`
 	RAMSize             types.Int64  `tfsdk:"ram_size"`
 	NICSpeed            types.Int64  `tfsdk:"nic_speed"`
@@ -200,7 +200,7 @@ var vmProductKind = computeProductKind[model.VMProduct, vmProductModel]{
 	label:    "VM product",
 	attrs: withCommonProductAttributes(map[string]schema.Attribute{
 		"architecture": schema.StringAttribute{Computed: true, Description: "CPU architecture (amd64, arm64)."},
-		"optimization": schema.StringAttribute{Computed: true, Description: "Optimization class (d=general, g=GPU, a=Arm, c=compute, m=memory)."},
+		"category":     schema.StringAttribute{Computed: true, Description: "VM product category (tiny, standard, cpu-optimized, memory-optimized)."},
 		"cpu_count":    schema.Int64Attribute{Computed: true},
 		"ram_size":     schema.Int64Attribute{Computed: true},
 		"nic_speed":    schema.Int64Attribute{Computed: true},
@@ -226,7 +226,7 @@ func vmProductAPIToModel(ctx context.Context, p *model.VMProduct) (vmProductMode
 		Weight:              types.Int64Value(int64(p.Weight)),
 		MicroCreditsPerUnit: types.Int64Value(int64(p.MicroCreditsPerUnit)),
 		Architecture:        types.StringValue(string(p.Architecture)),
-		Optimization:        types.StringValue(string(p.Optimization)),
+		Category:            types.StringValue(string(p.Category)),
 		CPUCount:            types.Int64Value(int64(p.CPUCount)),
 		RAMSize:             types.Int64Value(int64(p.RAMSize)),
 		NICSpeed:            types.Int64Value(int64(p.NICSpeed)),
