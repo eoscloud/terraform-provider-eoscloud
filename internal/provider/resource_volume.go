@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -33,6 +34,7 @@ type volumeResourceModel struct {
 	Description types.String `tfsdk:"description"`
 	Capacity    types.Int64  `tfsdk:"capacity"`
 	RootDisk    types.Bool   `tfsdk:"root_disk"`
+	StorageType types.String `tfsdk:"storage_type"`
 	Status      types.String `tfsdk:"status"`
 	VMID        types.String `tfsdk:"vm_id"`
 	CreatedAt   types.String `tfsdk:"created_at"`
@@ -87,6 +89,21 @@ func (r *volumeResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 						"Volume replacement is required when capacity is decreased.",
 						"Volume replacement is required when capacity is decreased.",
 					),
+				},
+			},
+			"storage_type": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Storage type of the volume (standard, local). Defaults to the API default when unset.",
+				Validators: []validator.String{
+					stringvalidator.OneOf(
+						string(model.StorageTypeStandard),
+						string(model.StorageTypeLocal),
+					),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"root_disk": schema.BoolAttribute{
@@ -163,6 +180,7 @@ func (r *volumeResource) Create(ctx context.Context, req resource.CreateRequest,
 		Name:        plan.Name.ValueString(),
 		Description: plan.Description.ValueString(),
 		Capacity:    int(plan.Capacity.ValueInt64()),
+		StorageType: model.StorageTypeEnum(plan.StorageType.ValueString()),
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating volume", err.Error())
@@ -367,6 +385,7 @@ func volumeToModel(v *model.VolumeDetail, m *volumeResourceModel) {
 	m.Description = types.StringValue(v.Description)
 	m.Capacity = types.Int64Value(int64(v.Capacity))
 	m.RootDisk = types.BoolValue(v.RootDisk)
+	m.StorageType = types.StringValue(string(v.StorageType))
 	m.Status = types.StringValue(string(v.Status))
 	if v.VM != nil {
 		m.VMID = types.StringValue(*v.VM)

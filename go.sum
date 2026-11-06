@@ -104,8 +104,8 @@ github.com/vmihailenco/tagparser/v2 v2.0.0 h1:y09buUbR+b5aycVFQs/g70pqKVZNBmxwAh
 github.com/vmihailenco/tagparser/v2 v2.0.0/go.mod h1:Wri+At7QHww0WTrCBeu4J6bNtoV6mEfg5OIWRZA9qds=
 github.com/zalando/go-keyring v0.2.8 h1:6sD/Ucpl7jNq10rM2pgqTs0sZ9V3qMrqfIIy5YPccHs=
 github.com/zalando/go-keyring v0.2.8/go.mod h1:tsMo+VpRq5NGyKfxoBVjCuMrG47yj8cmakZDO5QGii0=
-go.eoscloud.io/go-eoscloud v0.4.4 h1:DcRvUfkVaBu3HyEwIiPZIozWaTa2WCNY+OAgX968eec=
-go.eoscloud.io/go-eoscloud v0.4.4/go.mod h1:YZWanlk+AKCwMNoSwmWpJ4A6mSZikSbJV19aM2AwIqs=
+go.eoscloud.io/go-eoscloud v0.5.0 h1:Veg2BxfWZZ957HfYUShJ3a6Xy/MNVTCwRJ0ltjbzemg=
+go.eoscloud.io/go-eoscloud v0.5.0/go.mod h1:YZWanlk+AKCwMNoSwmWpJ4A6mSZikSbJV19aM2AwIqs=
 go.uber.org/mock v0.6.0 h1:hyF9dfmbgIX5EfOdasqLsWD6xqpNZlXblLB/Dbnwv3Y=
 go.uber.org/mock v0.6.0/go.mod h1:KiVJ4BqZJaMj4svdfmHM0AUx4NJYO8ZNpPnZn1Z+BBU=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=

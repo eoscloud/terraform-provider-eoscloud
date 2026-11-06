@@ -1288,21 +1288,26 @@ var _ = Describe("vmResource CRUD", func() {
 
 var _ = Describe("volumeResource CRUD", func() {
 	var (
-		ctx           context.Context
-		svr           *httptest.Server
-		r             *volumeResource
-		sch           resource.SchemaResponse
-		volumeDeleted bool
+		ctx                     context.Context
+		svr                     *httptest.Server
+		r                       *volumeResource
+		sch                     resource.SchemaResponse
+		volumeDeleted           bool
+		volumeCreateStorageType string
 	)
 
 	BeforeEach(func() {
 		ctx = context.Background()
 		overridePollInterval = time.Millisecond
 		volumeDeleted = false
+		volumeCreateStorageType = ""
 
 		vj, _ := json.Marshal(fixedVolume)
 		mux := http.NewServeMux()
-		mux.HandleFunc("POST /v1/test-realm/volumes/", func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("POST /v1/test-realm/volumes/", func(w http.ResponseWriter, req *http.Request) {
+			var body model.VolumeRequest
+			_ = json.NewDecoder(req.Body).Decode(&body)
+			volumeCreateStorageType = string(body.StorageType)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusCreated)
 			w.Write(vj) //nolint:errcheck
@@ -1354,6 +1359,21 @@ var _ = Describe("volumeResource CRUD", func() {
 		resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch.Schema}}
 		r.Create(ctx, resource.CreateRequest{Plan: plan}, resp)
 		Expect(resp.Diagnostics).To(BeEmpty())
+	})
+
+	It("Create sends storage_type", func() {
+		plan := makePlan(ctx, sch, &volumeResourceModel{
+			BlockID: types.StringValue("block-1"), Name: types.StringValue("test-vol"),
+			Description: types.StringNull(), Capacity: types.Int64Value(50),
+			StorageType: types.StringValue("local"),
+			ID:          types.StringNull(), RootDisk: types.BoolNull(),
+			Status: types.StringNull(), VMID: types.StringNull(),
+			CreatedAt: types.StringNull(), UpdatedAt: types.StringNull(),
+		})
+		resp := &resource.CreateResponse{State: tfsdk.State{Schema: sch.Schema}}
+		r.Create(ctx, resource.CreateRequest{Plan: plan}, resp)
+		Expect(resp.Diagnostics).To(BeEmpty())
+		Expect(volumeCreateStorageType).To(Equal("local"))
 	})
 
 	It("Read populates state", func() {
