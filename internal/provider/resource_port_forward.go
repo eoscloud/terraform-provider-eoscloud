@@ -320,11 +320,11 @@ func portForwardToModel(ctx context.Context, pf *model.PortForward, m *portForwa
 	m.CreatedAt = types.StringValue(pf.CreatedAt.Format(time.RFC3339))
 	m.UpdatedAt = types.StringValue(pf.UpdatedAt.Format(time.RFC3339))
 
-	sp, d := stringsToList(ctx, pf.SourcePorts)
+	sp, d := stringsToListLike(ctx, m.SourcePorts, pf.SourcePorts)
 	diags.Append(d...)
 	m.SourcePorts = sp
 
-	dp, d2 := stringsToList(ctx, pf.DestinationPorts)
+	dp, d2 := stringsToListLike(ctx, m.DestinationPorts, pf.DestinationPorts)
 	diags.Append(d2...)
 	m.DestinationPorts = dp
 

@@ -414,19 +414,19 @@ func aclRuleToModel(ctx context.Context, r *model.ACLRule, m *aclRuleResourceMod
 	m.CreatedAt = types.StringValue(r.CreatedAt.Format(time.RFC3339))
 	m.UpdatedAt = types.StringValue(r.UpdatedAt.Format(time.RFC3339))
 
-	sources, d := aclSelectorsToList(ctx, r.Sources)
+	sources, d := aclSelectorsToList(ctx, m.Sources, r.Sources)
 	diags.Append(d...)
 	m.Sources = sources
 
-	destinations, d := aclSelectorsToList(ctx, r.Destinations)
+	destinations, d := aclSelectorsToList(ctx, m.Destinations, r.Destinations)
 	diags.Append(d...)
 	m.Destinations = destinations
 
-	sourcePorts, d := stringsToList(ctx, r.SourcePorts)
+	sourcePorts, d := stringsToListLike(ctx, m.SourcePorts, r.SourcePorts)
 	diags.Append(d...)
 	m.SourcePorts = sourcePorts
 
-	destPorts, d := stringsToList(ctx, r.DestinationPorts)
+	destPorts, d := stringsToListLike(ctx, m.DestinationPorts, r.DestinationPorts)
 	diags.Append(d...)
 	m.DestinationPorts = destPorts
 

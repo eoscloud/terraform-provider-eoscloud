@@ -361,9 +361,37 @@ func vmGroupToModel(ctx context.Context, g *model.VMGroup, m *vmGroupResourceMod
 	m.CreatedAt = types.StringValue(g.CreatedAt.Format(time.RFC3339))
 	m.UpdatedAt = types.StringValue(g.UpdatedAt.Format(time.RFC3339))
 
-	vmIDs, d := stringsToList(ctx, g.VMIds)
+	// The API does not guarantee member order; keep the order from the plan/state
+	// so Terraform does not see an inconsistent result after apply.
+	prior, d := listToStrings(ctx, m.VMIds)
+	diags.Append(d...)
+	vmIDs, d := stringsToList(ctx, orderLike(prior, g.VMIds))
 	diags.Append(d...)
 	m.VMIds = vmIDs
 
 	return diags
+}
+
+// orderLike returns the elements of actual ordered by their position in prior.
+// Elements not in prior are appended in their original order; elements of prior
+// missing from actual are dropped.
+func orderLike(prior, actual []string) []string {
+	remaining := make(map[string]int, len(actual))
+	for _, s := range actual {
+		remaining[s]++
+	}
+	out := make([]string, 0, len(actual))
+	for _, s := range prior {
+		if remaining[s] > 0 {
+			remaining[s]--
+			out = append(out, s)
+		}
+	}
+	for _, s := range actual {
+		if remaining[s] > 0 {
+			remaining[s]--
+			out = append(out, s)
+		}
+	}
+	return out
 }

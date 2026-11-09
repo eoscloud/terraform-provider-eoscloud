@@ -389,7 +389,7 @@ func networkToModel(ctx context.Context, client sdk.Client, n *model.Network, m 
 		sort.Strings(filtered)
 	}
 
-	aclList, d := stringsToList(ctx, filtered)
+	aclList, d := stringsToListLike(ctx, m.ACLIds, filtered)
 	diags.Append(d...)
 	m.ACLIds = aclList
 	m.CreatedAt = types.StringValue(n.CreatedAt.Format(time.RFC3339))

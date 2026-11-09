@@ -22,6 +22,18 @@ func stringsToList(_ context.Context, strs []string) (types.List, diag.Diagnosti
 	return types.ListValue(types.StringType, elems)
 }
 
+// stringsToListLike converts actual to a list, ordered like the prior list value
+// (plan or state) so API-side reordering does not cause inconsistent results.
+func stringsToListLike(ctx context.Context, prior types.List, actual []string) (types.List, diag.Diagnostics) {
+	p, diags := listToStrings(ctx, prior)
+	if diags.HasError() {
+		return types.ListNull(types.StringType), diags
+	}
+	l, d := stringsToList(ctx, orderLike(p, actual))
+	diags.Append(d...)
+	return l, diags
+}
+
 func listToStrings(ctx context.Context, list types.List) ([]string, diag.Diagnostics) {
 	if list.IsNull() || list.IsUnknown() {
 		return nil, nil
@@ -93,7 +105,7 @@ func aclSelectorToString(v model.ACLSelectorValue) (string, error) {
 	return "", fmt.Errorf("unsupported ACL selector type %q", v.SelectorType())
 }
 
-func aclSelectorsToList(ctx context.Context, sels []model.ACLSelectorValue) (types.List, diag.Diagnostics) {
+func aclSelectorsToList(ctx context.Context, prior types.List, sels []model.ACLSelectorValue) (types.List, diag.Diagnostics) {
 	strs := make([]string, 0, len(sels))
 	for _, v := range sels {
 		s, err := aclSelectorToString(v)
@@ -104,7 +116,7 @@ func aclSelectorsToList(ctx context.Context, sels []model.ACLSelectorValue) (typ
 		}
 		strs = append(strs, s)
 	}
-	return stringsToList(ctx, strs)
+	return stringsToListLike(ctx, prior, strs)
 }
 
 func listToACLSelectorsPtr(ctx context.Context, list types.List) (*[]model.ACLSelectorValue, diag.Diagnostics) {

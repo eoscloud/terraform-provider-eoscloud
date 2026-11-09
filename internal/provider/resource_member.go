@@ -227,7 +227,7 @@ func memberToModel(ctx context.Context, mbr *model.Member, m *memberResourceMode
 		m.Lastname = types.StringNull()
 	}
 
-	roles, d := stringsToList(ctx, mbr.Roles)
+	roles, d := stringsToListLike(ctx, m.Roles, mbr.Roles)
 	diags.Append(d...)
 	m.Roles = roles
 
