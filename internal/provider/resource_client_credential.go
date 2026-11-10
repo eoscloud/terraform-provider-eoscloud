@@ -268,7 +268,7 @@ func clientCredentialToModel(ctx context.Context, cc *model.ClientCredential, m 
 		m.ExpiresAt = types.StringValue(cc.ExpiresAt.Format(time.RFC3339))
 	}
 
-	roles, d := stringsToList(ctx, cc.Roles)
+	roles, d := stringsToListLike(ctx, m.Roles, cc.Roles)
 	diags.Append(d...)
 	m.Roles = roles
 

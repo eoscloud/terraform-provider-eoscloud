@@ -358,11 +358,11 @@ func loadBalancerToModel(ctx context.Context, lb *model.LoadBalancer, m *loadBal
 	m.CreatedAt = types.StringValue(lb.CreatedAt.Format(time.RFC3339))
 	m.UpdatedAt = types.StringValue(lb.UpdatedAt.Format(time.RFC3339))
 
-	sp, d := stringsToList(ctx, lb.SourcePorts)
+	sp, d := stringsToListLike(ctx, m.SourcePorts, lb.SourcePorts)
 	diags.Append(d...)
 	m.SourcePorts = sp
 
-	dp, d2 := stringsToList(ctx, lb.DestinationPorts)
+	dp, d2 := stringsToListLike(ctx, m.DestinationPorts, lb.DestinationPorts)
 	diags.Append(d2...)
 	m.DestinationPorts = dp
 
