@@ -29,11 +29,19 @@ debs=("$dist"/*.deb)
 # builds valid JSON (no jq on the runner).
 body="$(printf '{"tag_name":"%s","target_commitish":"%s","name":"%s","prerelease":true,"body":"Internal build, not published."}' \
   "$tag" "$GITHUB_SHA" "$tag")"
-release_id="$(
+# The forge returns the release as one line of JSON that also holds other ids
+# (author, assets). The release id is the first one. Match it in bash: a pipe
+# into grep/head would either print every id (grep -o -m 1 counts lines, not
+# matches) or risk SIGPIPE under pipefail.
+response="$(
   curl -fsS "${auth[@]}" -H 'Content-Type: application/json' --data "$body" \
-    "${api}/repos/${GITHUB_REPOSITORY}/releases" |
-    grep -o '"id":[0-9]*' | head -1 | cut -d: -f2
+    "${api}/repos/${GITHUB_REPOSITORY}/releases"
 )"
+if [[ ! $response =~ \"id\":([0-9]+) ]]; then
+  echo "::error::no release id in the response" >&2
+  exit 1
+fi
+release_id="${BASH_REMATCH[1]}"
 echo "release ${tag}: id ${release_id}"
 
 for f in "${assets[@]}"; do
