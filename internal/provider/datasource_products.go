@@ -124,8 +124,9 @@ func listAllComputeProducts(ctx context.Context, c sdk.Client) ([]productModel, 
 				func(p *model.VolumeProduct) (productBase, map[string]any) {
 					return productBase{p.ID, p.Name, p.Description, p.Active, p.BlockIds, string(p.Unit), p.Weight, p.MicroCreditsPerUnit},
 						map[string]any{
-							"storage_type": p.StorageType,
-							"iops_limit":   p.IOPSLimit,
+							"storage_type":     p.StorageType,
+							"iops_limit_read":  p.IOPSLimitRead,
+							"iops_limit_write": p.IOPSLimitWrite,
 						}
 				})
 		},

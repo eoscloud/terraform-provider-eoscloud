@@ -253,15 +253,17 @@ type volumeProductModel struct {
 	Weight              types.Int64  `tfsdk:"weight"`
 	MicroCreditsPerUnit types.Int64  `tfsdk:"micro_credits_per_unit"`
 	StorageType         types.String `tfsdk:"storage_type"`
-	IOPSLimit           types.Int64  `tfsdk:"iops_limit"`
+	IOPSLimitRead       types.Int64  `tfsdk:"iops_limit_read"`
+	IOPSLimitWrite      types.Int64  `tfsdk:"iops_limit_write"`
 }
 
 var volumeProductKind = computeProductKind[model.VolumeProduct, volumeProductModel]{
 	typeName: "volume_product",
 	label:    "volume product",
 	attrs: withCommonProductAttributes(map[string]schema.Attribute{
-		"storage_type": schema.StringAttribute{Computed: true, Description: "Storage type (standard, performance, local)."},
-		"iops_limit":   schema.Int64Attribute{Computed: true},
+		"storage_type":     schema.StringAttribute{Computed: true, Description: "Storage type (standard, performance, local)."},
+		"iops_limit_read":  schema.Int64Attribute{Computed: true},
+		"iops_limit_write": schema.Int64Attribute{Computed: true},
 	}),
 	list: func(c sdk.Client, ctx context.Context) (*api.Page[model.VolumeProduct], error) {
 		return c.VolumeProduct().List(ctx, nil)
@@ -284,7 +286,8 @@ func volumeProductAPIToModel(ctx context.Context, p *model.VolumeProduct) (volum
 		Weight:              types.Int64Value(int64(p.Weight)),
 		MicroCreditsPerUnit: types.Int64Value(int64(p.MicroCreditsPerUnit)),
 		StorageType:         types.StringValue(string(p.StorageType)),
-		IOPSLimit:           types.Int64Value(int64(p.IOPSLimit)),
+		IOPSLimitRead:       types.Int64Value(int64(p.IOPSLimitRead)),
+		IOPSLimitWrite:      types.Int64Value(int64(p.IOPSLimitWrite)),
 	}, diags
 }
 
