@@ -620,11 +620,12 @@ var _ = Describe("typed compute product conversions", func() {
 
 	It("maps volume product fields", func() {
 		m, diags := volumeProductAPIToModel(ctx, &model.VolumeProduct{
-			ID: "vol-prod-1", StorageType: model.StorageTypePerformance, IOPSLimit: 5000,
+			ID: "vol-prod-1", StorageType: model.StorageTypePerformance, IOPSLimitRead: 5000, IOPSLimitWrite: 4000,
 		})
 		Expect(diags).To(BeEmpty())
 		Expect(m.StorageType.ValueString()).To(Equal("performance"))
-		Expect(m.IOPSLimit.ValueInt64()).To(Equal(int64(5000)))
+		Expect(m.IOPSLimitRead.ValueInt64()).To(Equal(int64(5000)))
+		Expect(m.IOPSLimitWrite.ValueInt64()).To(Equal(int64(4000)))
 		Expect(m.BlockIds.Elements()).To(BeEmpty())
 	})
 

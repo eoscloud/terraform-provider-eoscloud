@@ -714,7 +714,7 @@ output "amd64_4cpu" {
 
 Lists all volume products, or looks up a single one by ID.
 
-**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `storage_type`, `iops_limit` (the list variant exports them as `products`)
+**Exported:** `id`, `name`, `description`, `active`, `block_ids`, `unit`, `weight`, `micro_credits_per_unit`, `storage_type`, `iops_limit_read`, `iops_limit_write` (the list variant exports them as `products`)
 
 ---
 
