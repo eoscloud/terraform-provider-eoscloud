@@ -1,3 +1,9 @@
+# [0.15.3](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.2...v0.15.3) - 2026-11-11
+
+### 🐛 Bug Fixes
+
+- Handle HTTP_PROXY and HTTPS_PROXIES correctly, and update model (#29) [_(5b53daa)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/5b53daaa69ca6a97f9c29193630f41916810e7ee)
+
 # [0.15.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.1...v0.15.2) - 2026-11-11
 
 ### ⏩ CI/CD
