@@ -1,3 +1,13 @@
+# [0.15.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.1...v0.15.2) - 2026-11-11
+
+### ⏩ CI/CD
+
+- remove unneeded comment from internal-release.sh (#27) [_(04760e2)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/04760e230ad8a4a66c01299417f1d616faf1a5b6)
+
+- only run attestation when repo is public (#28) [_(3156506)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/315650651305a04109020f8c56d908b17b24cdca)
+
+- parse the internal release id without a pipe (#25) [_(a28fb05)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/a28fb05e312d539fdc85db88212e2c07850a290e)
+
 # [0.15.1](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.0...v0.15.1) - 2026-11-10
 
 ### 🧹 Chore
