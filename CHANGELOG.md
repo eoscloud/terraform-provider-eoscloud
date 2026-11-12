@@ -1,3 +1,9 @@
+# [0.15.4](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.3...v0.15.4) - 2026-11-12
+
+### 🐛 Bug Fixes
+
+- Correct console and exec calls via go-eoscloud upgrade (#31) [_(eb11863)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/eb1186317472e0fd746f2271637ead8a5d16f758)
+
 # [0.15.3](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.2...v0.15.3) - 2026-11-11
 
 ### 🐛 Bug Fixes
