@@ -301,6 +301,7 @@ resource "eoscloud_volume" "example" {
 | `name` | string | yes | yes | Volume name |
 | `description` | string | no | yes | Volume description |
 | `capacity` | number | yes | yes | Volume size in MB (can only grow) |
+| `storage_type` | string | no | no | `standard` or `local`. Changing it forces replacement. Defaults to the API default |
 
 **Computed:** `id`, `label`, `root_disk`, `vm_id`, `status`, `created_at`, `updated_at`
 

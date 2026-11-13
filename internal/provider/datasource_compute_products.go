@@ -261,7 +261,7 @@ var volumeProductKind = computeProductKind[model.VolumeProduct, volumeProductMod
 	typeName: "volume_product",
 	label:    "volume product",
 	attrs: withCommonProductAttributes(map[string]schema.Attribute{
-		"storage_type":     schema.StringAttribute{Computed: true, Description: "Storage type (standard, performance, local)."},
+		"storage_type":     schema.StringAttribute{Computed: true, Description: "Storage type (standard, local)."},
 		"iops_limit_read":  schema.Int64Attribute{Computed: true},
 		"iops_limit_write": schema.Int64Attribute{Computed: true},
 	}),

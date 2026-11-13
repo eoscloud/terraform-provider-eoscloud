@@ -330,6 +330,7 @@ var _ = Describe("volumeToModel", func() {
 			Description: "desc",
 			Capacity:    100,
 			RootDisk:    false,
+			StorageType: model.StorageTypeLocal,
 			Status:      model.StatusReady,
 			VM:          &vmID,
 			CreatedAt:   baseTime,
@@ -344,6 +345,7 @@ var _ = Describe("volumeToModel", func() {
 		Expect(m.Description.ValueString()).To(Equal("desc"))
 		Expect(m.Capacity.ValueInt64()).To(Equal(int64(100)))
 		Expect(m.RootDisk.ValueBool()).To(BeFalse())
+		Expect(m.StorageType.ValueString()).To(Equal("local"))
 		Expect(m.Status.ValueString()).To(Equal("ready"))
 		Expect(m.VMID.ValueString()).To(Equal("vm-1"))
 	})
@@ -620,10 +622,10 @@ var _ = Describe("typed compute product conversions", func() {
 
 	It("maps volume product fields", func() {
 		m, diags := volumeProductAPIToModel(ctx, &model.VolumeProduct{
-			ID: "vol-prod-1", StorageType: model.StorageTypePerformance, IOPSLimitRead: 5000, IOPSLimitWrite: 4000,
+			ID: "vol-prod-1", StorageType: model.StorageTypeLocal, IOPSLimitRead: 5000, IOPSLimitWrite: 4000,
 		})
 		Expect(diags).To(BeEmpty())
-		Expect(m.StorageType.ValueString()).To(Equal("performance"))
+		Expect(m.StorageType.ValueString()).To(Equal("local"))
 		Expect(m.IOPSLimitRead.ValueInt64()).To(Equal(int64(5000)))
 		Expect(m.IOPSLimitWrite.ValueInt64()).To(Equal(int64(4000)))
 		Expect(m.BlockIds.Elements()).To(BeEmpty())
