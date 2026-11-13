@@ -3,7 +3,6 @@ package provider
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -263,11 +262,13 @@ func migrateLegacyPaths(ctx context.Context) {
 // The provider reads from the same namespace so existing logins are reused.
 const deviceFlowKeyringService = "eosctl-device-flow"
 
-// loadDeviceFlowTokenSource loads the cached device-flow token from the token
-// store and returns an oauth2.TokenSource that can refresh it. It never
-// triggers interactive device flow. Returns nil, nil when no cached token
-// exists. Returns an error when the cached token is expired and has no refresh
-// token (actionable error), or when the token cannot be parsed.
+// loadDeviceFlowTokenSource loads the device-flow token that `eosctl login`
+// cached for authBaseURL and returns an oauth2.TokenSource that can refresh it.
+// The lookup is delegated to auth.LoadDeviceFlowToken so it always matches the
+// key eosctl writes. It never triggers interactive device flow. Returns nil,
+// nil when no cached token exists. Returns an error when the cached token is
+// expired and has no refresh token (actionable error), or when the token
+// cannot be parsed.
 //
 // keyringService is the service name passed to auth.NewTokenStore. Production
 // callers pass deviceFlowKeyringService; tests pass a unique per-test value to
@@ -276,16 +277,19 @@ const deviceFlowKeyringService = "eosctl-device-flow"
 // that's always — so the dir alone provides no test isolation).
 func loadDeviceFlowTokenSource(ctx context.Context, keyringService, tokenStoreDir, authBaseURL string) (oauth2.TokenSource, error) {
 	store := auth.NewTokenStore(keyringService, tokenStoreDir)
-	stored, err := store.Get(auth.DefaultDeviceFlowTokenKey)
-	if err != nil || stored == "" {
-		// No cached token — signal "not found" with nil, nil.
-		return nil, nil //nolint:nilnil
-	}
-
-	var tok oauth2.Token
-	if err := json.Unmarshal([]byte(stored), &tok); err != nil {
+	cached, err := auth.LoadDeviceFlowToken(store, authBaseURL, auth.DefaultClientID)
+	if err != nil {
 		return nil, fmt.Errorf("failed to parse cached device-flow token: %w", err)
 	}
+	if cached == nil {
+		// No cached token — signal "not found" with nil, nil.
+		tflog.Debug(ctx, "auth: no cached device-flow token", map[string]any{
+			"token_store_dir": tokenStoreDir,
+			"token_key":       auth.DeviceFlowTokenKey(authBaseURL, auth.DefaultClientID),
+		})
+		return nil, nil //nolint:nilnil
+	}
+	tok := *cached
 
 	// If the token is expired and has no refresh token, fail with an actionable error.
 	if !tok.Valid() && tok.RefreshToken == "" {

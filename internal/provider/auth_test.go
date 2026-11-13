@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -46,11 +47,25 @@ var _ = Describe("loadDeviceFlowTokenSource", func() {
 		return fixture{dir: dir, service: service}
 	}
 
-	writeToken := func(f fixture, tok oauth2.Token) {
+	writeTokenUnderKey := func(f fixture, key string, tok oauth2.Token) {
 		store := auth.NewTokenStore(f.service, f.dir)
 		data, err := json.Marshal(tok)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(store.Set(auth.DefaultDeviceFlowTokenKey, string(data))).To(Succeed())
+		Expect(store.Set(key, string(data))).To(Succeed())
+	}
+
+	// writeToken stores the token under the key `eosctl login` writes to.
+	writeToken := func(f fixture, tok oauth2.Token) {
+		writeTokenUnderKey(f, auth.DeviceFlowTokenKey(authBaseURL, auth.DefaultClientID), tok)
+	}
+
+	// jwtWithIssuer returns an unsigned JWT whose "iss" claim is issuer. A
+	// token under the legacy key is only used when its issuer matches.
+	jwtWithIssuer := func(issuer string) string {
+		payload, err := json.Marshal(map[string]any{"iss": issuer})
+		Expect(err).NotTo(HaveOccurred())
+		enc := base64.RawURLEncoding
+		return enc.EncodeToString([]byte(`{"alg":"none"}`)) + "." + enc.EncodeToString(payload) + ".sig"
 	}
 
 	It("returns nil, nil when no cached token exists", func() {
@@ -100,5 +115,34 @@ var _ = Describe("loadDeviceFlowTokenSource", func() {
 		ts, err := loadDeviceFlowTokenSource(ctx, f.service, f.dir, authBaseURL)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(ts).NotTo(BeNil())
+	})
+
+	It("returns a token source for a token cached under the legacy key by the same auth server", func() {
+		f := newFixture()
+		writeTokenUnderKey(f, auth.DefaultDeviceFlowTokenKey, oauth2.Token{
+			AccessToken: jwtWithIssuer(authBaseURL),
+			TokenType:   "Bearer",
+			Expiry:      time.Now().Add(1 * time.Hour),
+		})
+
+		ts, err := loadDeviceFlowTokenSource(ctx, f.service, f.dir, authBaseURL)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(ts).NotTo(BeNil())
+	})
+
+	It("returns nil, nil when only another auth server's token is cached", func() {
+		f := newFixture()
+		const otherAuthBaseURL = "https://auth.other.example.com"
+		tok := oauth2.Token{
+			AccessToken: jwtWithIssuer(otherAuthBaseURL),
+			TokenType:   "Bearer",
+			Expiry:      time.Now().Add(1 * time.Hour),
+		}
+		writeTokenUnderKey(f, auth.DeviceFlowTokenKey(otherAuthBaseURL, auth.DefaultClientID), tok)
+		writeTokenUnderKey(f, auth.DefaultDeviceFlowTokenKey, tok)
+
+		ts, err := loadDeviceFlowTokenSource(ctx, f.service, f.dir, authBaseURL)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(ts).To(BeNil())
 	})
 })
