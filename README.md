@@ -779,7 +779,7 @@ data "eoscloud_object_storage_bucket_product" "example" {
 }
 ```
 
-**Exported:** `id`, `name`, `description`, `active`, `unit`, `weight`, `micro_credits_per_unit` (the list variant exports them as `products`)
+**Exported:** `id`, `name`, `description`, `active`, `unit`, `weight`, `micro_credits_per_unit`, `min_quota_bytes`, `max_quota_bytes`, `default_quota_bytes` (the list variant exports them as `products`)
 
 ---
 

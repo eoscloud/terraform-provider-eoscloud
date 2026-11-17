@@ -22,6 +22,9 @@ type objectStorageBucketProductModel struct {
 	Unit                types.String `tfsdk:"unit"`
 	Weight              types.Int64  `tfsdk:"weight"`
 	MicroCreditsPerUnit types.Int64  `tfsdk:"micro_credits_per_unit"`
+	MinQuotaBytes       types.Int64  `tfsdk:"min_quota_bytes"`
+	MaxQuotaBytes       types.Int64  `tfsdk:"max_quota_bytes"`
+	DefaultQuotaBytes   types.Int64  `tfsdk:"default_quota_bytes"`
 }
 
 var objectStorageBucketProductKind = computeProductKind[osmodel.BucketProduct, objectStorageBucketProductModel]{
@@ -35,6 +38,9 @@ var objectStorageBucketProductKind = computeProductKind[osmodel.BucketProduct, o
 		"unit":                   schema.StringAttribute{Computed: true},
 		"weight":                 schema.Int64Attribute{Computed: true},
 		"micro_credits_per_unit": schema.Int64Attribute{Computed: true},
+		"min_quota_bytes":        schema.Int64Attribute{Computed: true},
+		"max_quota_bytes":        schema.Int64Attribute{Computed: true},
+		"default_quota_bytes":    schema.Int64Attribute{Computed: true},
 	},
 	list: func(c sdk.Client, ctx context.Context) (*api.Page[osmodel.BucketProduct], error) {
 		return c.OSBucketProduct().List(ctx, nil)
@@ -54,6 +60,9 @@ func objectStorageBucketProductAPIToModel(_ context.Context, p *osmodel.BucketPr
 		Unit:                types.StringValue(string(p.Unit)),
 		Weight:              types.Int64Value(int64(p.Weight)),
 		MicroCreditsPerUnit: types.Int64Value(int64(p.MicroCreditsPerUnit)),
+		MinQuotaBytes:       types.Int64Value(p.MinQuotaBytes),
+		MaxQuotaBytes:       types.Int64Value(p.MaxQuotaBytes),
+		DefaultQuotaBytes:   types.Int64Value(p.DefaultQuotaBytes),
 	}, nil
 }
 
