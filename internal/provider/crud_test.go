@@ -2783,7 +2783,8 @@ var _ = Describe("typed compute product data sources", func() {
 
 // newBucketProductsMux serves the object storage bucket-products endpoint with one product.
 func newBucketProductsMux() *http.ServeMux {
-	p := osmodel.BucketProduct{ID: "bucket-prod-1", Name: "standard", Active: true, Unit: osmodel.UnitGigabytes, MicroCreditsPerUnit: 42}
+	p := osmodel.BucketProduct{ID: "bucket-prod-1", Name: "standard", Active: true, Unit: osmodel.UnitGigabyteHours, MicroCreditsPerUnit: 42,
+		MinQuotaBytes: 1000, MaxQuotaBytes: 5000, DefaultQuotaBytes: 2000}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/bucket-products/", func(w http.ResponseWriter, _ *http.Request) {
@@ -2817,6 +2818,7 @@ var _ = Describe("object storage bucket product data sources", func() {
 			ID: types.StringValue(id), Name: types.StringNull(), Description: types.StringNull(),
 			Active: types.BoolNull(), Unit: types.StringNull(),
 			Weight: types.Int64Null(), MicroCreditsPerUnit: types.Int64Null(),
+			MinQuotaBytes: types.Int64Null(), MaxQuotaBytes: types.Int64Null(), DefaultQuotaBytes: types.Int64Null(),
 		}
 	}
 
@@ -2850,6 +2852,9 @@ var _ = Describe("object storage bucket product data sources", func() {
 		Expect(resp.State.Get(ctx, &state)).To(BeEmpty())
 		Expect(state.Name.ValueString()).To(Equal("standard"))
 		Expect(state.MicroCreditsPerUnit.ValueInt64()).To(Equal(int64(42)))
+		Expect(state.MinQuotaBytes.ValueInt64()).To(Equal(int64(1000)))
+		Expect(state.MaxQuotaBytes.ValueInt64()).To(Equal(int64(5000)))
+		Expect(state.DefaultQuotaBytes.ValueInt64()).To(Equal(int64(2000)))
 	})
 
 	It("single Read errors when the bucket product does not exist", func() {
