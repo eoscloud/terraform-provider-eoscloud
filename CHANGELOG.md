@@ -1,3 +1,15 @@
+# [0.16.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.4...v0.16.0) - 2026-11-17
+
+### 🚀 Features
+
+- Add missing fields (#36) [_(a9be69f)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/a9be69ff489a170c13ca0396ea61a3b2b50c17c8)
+
+- local storage support (#33) [_(b9bcf12)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/b9bcf12d93aafd695778508e88af059d821b83ba)
+
+### 🐛 Bug Fixes
+
+- Ensure provider reads tokens from token store with namespace (#35) [_(252f73f)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/252f73f98ee3b5d59ade93b8843d15a5ca6c2c96)
+
 # [0.15.4](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.3...v0.15.4) - 2026-11-12
 
 ### 🐛 Bug Fixes
