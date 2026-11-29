@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Publishes an internal build on the internal forge (Gitea API):
+# Publishes a build on the mirror (its forge API):
 #   - a prerelease <tag> with the archives and the checksums
 #   - every .deb in the Debian registry of the owner, distribution trixie,
 #     component <component>
-# Usage: internal-release.sh <tag> <component> <dist dir>
+# Usage: mirror-release.sh <tag> <component> <dist dir>
 # Env: GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER,
-#      GITHUB_SHA (set by the runner), INTERNAL_TOKEN (write access).
+#      GITHUB_SHA (set by the runner), MIRROR_TOKEN (write access).
 set -euo pipefail
 
 tag="$1"
 component="$2"
 dist="$3"
 api="${GITHUB_SERVER_URL}/api/v1"
-auth=(-H "Authorization: token ${INTERNAL_TOKEN}")
+auth=(-H "Authorization: token ${MIRROR_TOKEN}")
 
-if [ -z "${INTERNAL_TOKEN:-}" ]; then
-  echo "::error::INTERNAL_TOKEN is not set"
+if [ -z "${MIRROR_TOKEN:-}" ]; then
+  echo "::error::MIRROR_TOKEN is not set"
   exit 1
 fi
 
@@ -27,7 +27,7 @@ debs=("$dist"/*.deb)
 # builds). Prerelease tags exist already and keep their commit.
 # Tags are restricted to [A-Za-z0-9.-] by the workflow, so plain printf
 # builds valid JSON (no jq on the runner).
-body="$(printf '{"tag_name":"%s","target_commitish":"%s","name":"%s","prerelease":true,"body":"Internal build, not published."}' \
+body="$(printf '{"tag_name":"%s","target_commitish":"%s","name":"%s","prerelease":true,"body":"Mirror build, not published."}' \
   "$tag" "$GITHUB_SHA" "$tag")"
 response="$(
   curl -fsS "${auth[@]}" -H 'Content-Type: application/json' --data "$body" \

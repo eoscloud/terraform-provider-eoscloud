@@ -1,0 +1,35 @@
+# Lets go fetch the eoscloud modules on a mirror of this repository: the
+# mirror's read token, and github.com/eoscloud/ rewritten to the mirror's
+# server, which has the same commits and tags. Does nothing on GitHub, where
+# the modules are public.
+name: mirror modules
+description: Configure netrc, git and GOPRIVATE for the eoscloud modules on a mirror
+
+inputs:
+  goprivate:
+    description: GOPRIVATE patterns (the mirror's host is added)
+    default: go.eoscloud.io
+  token:
+    description: Read token on the mirror
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: configure netrc, git and GOPRIVATE
+      if: github.server_url != 'https://github.com'
+      shell: bash
+      env:
+        MIRROR_TOKEN: ${{ inputs.token }}
+        GOPRIVATE_LIST: ${{ inputs.goprivate }}
+      run: |
+        set -euo pipefail
+        if [ -z "${MIRROR_TOKEN}" ]; then
+          echo "::error::token is not set"
+          exit 1
+        fi
+        host="${GITHUB_SERVER_URL#https://}"
+        printf 'machine %s login token password %s\n' "${host}" "${MIRROR_TOKEN}" > ~/.netrc
+        chmod 600 ~/.netrc
+        git config --global url."${GITHUB_SERVER_URL}/eos/".insteadOf https://github.com/eoscloud/
+        echo "GOPRIVATE=${GOPRIVATE_LIST},${host}" >> "$GITHUB_ENV"

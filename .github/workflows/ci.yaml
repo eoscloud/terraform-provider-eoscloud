@@ -1,5 +1,5 @@
-# CI for pull requests and main, on GitHub and, unchanged, on the internal
-# copy (it runs these workflows too, so hidden branches get the same checks).
+# CI for pull requests and main, on GitHub and, unchanged, on mirrors of this
+# repository (so their branches get the same checks).
 name: ci
 
 on:
@@ -34,15 +34,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: private modules
-        uses: ./.github/actions/private-modules
+      - name: mirror modules
+        uses: ./.github/actions/mirror-modules
         with:
-          # Organization variable on the internal copy; unset on GitHub.
+          # Variable of the mirror; unset on GitHub.
           goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
-          repositories: go-eoscloud
-          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+          token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
 
       - name: build
         run: go build -v ./...
@@ -71,15 +68,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: private modules
-        uses: ./.github/actions/private-modules
+      - name: mirror modules
+        uses: ./.github/actions/mirror-modules
         with:
-          # Organization variable on the internal copy; unset on GitHub.
+          # Variable of the mirror; unset on GitHub.
           goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
-          repositories: go-eoscloud
-          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+          token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
 
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
@@ -111,15 +105,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: private modules
-        uses: ./.github/actions/private-modules
+      - name: mirror modules
+        uses: ./.github/actions/mirror-modules
         with:
-          # Organization variable on the internal copy; unset on GitHub.
+          # Variable of the mirror; unset on GitHub.
           goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
-          repositories: go-eoscloud
-          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+          token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
 
       # Reports only vulnerabilities the code actually reaches.
       - name: govulncheck
