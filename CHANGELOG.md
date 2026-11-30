@@ -1,3 +1,27 @@
+# [0.16.1](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.0...v0.16.1) - 2026-11-30
+
+### 🧹 Chore
+
+- _(deps)_ update module go.eoscloud.io/go-eoscloud to v0.8.1 (#46) [_(c24dc214)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/c24dc21463ae1bac423b9cdfa7c2c429577c4d2e)
+
+- _(deps)_ update rgonnella/releasaurus docker tag to v1.4.1 (#47) [_(d3a784bb)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/d3a784bb322934348e2bfbb542341e8bdbe78cfe)
+
+- _(deps)_ update actions/setup-go action to v7.1.0 (#43) [_(13386cb1)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/13386cb10e67c77abb11465e3650977e33e2ed1f)
+
+- _(deps)_ replace actions/attest-build-provenance action with actions/attest v4.2.2 (#37) [_(0e3a9118)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/0e3a91186f93e752b3bf7ad2a144504e21b81200)
+
+- _(deps)_ update actions/create-github-app-token action to v3.4.0 (#41) [_(75bc8890)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/75bc8890e073e4318226d9894e81979b3bd69aa7)
+
+- _(deps)_ update anchore/sbom-action action to v0.24.4 (#40) [_(908f4766)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/908f4766d8b6a613285b714c30bb134a836c5760)
+
+- _(deps)_ update amannn/action-semantic-pull-request action to v6.1.4 (#38) [_(c8048d63)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/c8048d6363d9eeeb302a0b2adc3070f24f172b7d)
+
+- _(deps)_ update dependency golangci/golangci-lint to v2.15.0 (#44) [_(03330d84)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/03330d84623a4ef965713803a693e1e3ba741178)
+
+### ⏩ CI/CD
+
+- drop the module token on GitHub and neutral mirror wording (#42) [_(f55ce23a)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/f55ce23af6b7aa17109fb9031c6e3e68f8279c02)
+
 # [0.16.0](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.15.4...v0.16.0) - 2026-11-17
 
 ### 🚀 Features
