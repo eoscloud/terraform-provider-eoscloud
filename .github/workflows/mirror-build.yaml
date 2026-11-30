@@ -1,11 +1,11 @@
-# Internal builds, run on the internal copy of this repository only (GitHub
-# skips the job). Hidden work is tested from there before it is published:
+# Builds on a mirror of this repository only (GitHub skips the job), so
+# unreleased work can be tried out there before it is published:
 #   - push to main: dev build
 #   - prerelease tag vX.Y.Z-<feature>.N: build of that feature
 # Testers use the binary from the release with dev_overrides.
 # Release tags vX.Y.Z are built by goreleaser.yaml on GitHub.
 # Hosts come from the runner (github.server_url), so none is written here.
-name: internal build
+name: mirror build
 
 on:
   push:
@@ -17,12 +17,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: internal-build-${{ github.ref }}
+  group: mirror-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: build and publish internally
+    name: build and publish on the mirror
     if: github.server_url != 'https://github.com'
     runs-on: ubuntu-latest
     permissions:
@@ -39,15 +39,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: private modules
-        uses: ./.github/actions/private-modules
+      - name: mirror modules
+        uses: ./.github/actions/mirror-modules
         with:
-          # Organization variable on the internal copy; unset on GitHub.
+          # Variable of the mirror; unset on GitHub.
           goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
-          repositories: go-eoscloud
-          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+          token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
 
       # goreleaser takes the version from the tag on HEAD. A main build gets
       # the tag <last release without v>-dev-<commit>; creating its release
@@ -84,9 +81,9 @@ jobs:
           # HEAD can carry several tags (a dev build and a feature tag).
           GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.tag }}
 
-      - name: publish internally
-        run: scripts/internal-release.sh "$TAG" "$COMPONENT" dist
+      - name: publish on the mirror
+        run: scripts/mirror-release.sh "$TAG" "$COMPONENT" dist
         env:
           TAG: ${{ steps.version.outputs.tag }}
           COMPONENT: ${{ steps.version.outputs.component }}
-          INTERNAL_TOKEN: ${{ secrets.BUILDER_GITEA_WRITE_TOKEN }}
+          MIRROR_TOKEN: ${{ secrets.BUILDER_GITEA_WRITE_TOKEN }}

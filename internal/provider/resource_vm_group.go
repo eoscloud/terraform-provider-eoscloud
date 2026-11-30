@@ -199,7 +199,7 @@ func (r *vmGroupResource) Read(ctx context.Context, req resource.ReadRequest, re
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-//nolint:gocognit // existing complexity, also flagged by SonarQube (go:S3776); refactor separately
+//nolint:gocognit // existing complexity; refactor separately
 func (r *vmGroupResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan vmGroupResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)

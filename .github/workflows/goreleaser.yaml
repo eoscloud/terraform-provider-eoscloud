@@ -13,7 +13,8 @@ permissions: {}
 jobs:
   goreleaser:
     name: goreleaser
-    # Releases happen on GitHub only; the internal copy must not release again.
+    # Releases are made on github.com only, never from a mirror of this
+    # repository.
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     environment: release
@@ -34,15 +35,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: private modules
-        uses: ./.github/actions/private-modules
+      - name: mirror modules
+        uses: ./.github/actions/mirror-modules
         with:
-          # Organization variable on the internal copy; unset on GitHub.
+          # Variable of the mirror; unset on GitHub.
           goprivate: ${{ vars.GOPRIVATE || 'go.eoscloud.io' }}
-          repositories: go-eoscloud
-          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          internal-token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
+          token: ${{ secrets.BUILDER_GITEA_READ_TOKEN }}
 
       - name: import GPG key
         id: gpg

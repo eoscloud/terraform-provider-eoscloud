@@ -33,7 +33,7 @@ func waitForStatus(
 	return waitForStatusWith(ctx, id, getStatus, targetStatus, interval, defaultTimeout)
 }
 
-//nolint:gocognit // existing complexity, also flagged by SonarQube (go:S3776); refactor separately
+//nolint:gocognit // existing complexity; refactor separately
 func waitForStatusWith(
 	ctx context.Context,
 	id string,

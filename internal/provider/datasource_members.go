@@ -87,7 +87,7 @@ func (d *membersDataSource) Configure(_ context.Context, req datasource.Configur
 	d.client = client
 }
 
-//nolint:gocognit // existing complexity, also flagged by SonarQube (go:S3776); refactor separately
+//nolint:gocognit // existing complexity; refactor separately
 func (d *membersDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config membersDataSourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)

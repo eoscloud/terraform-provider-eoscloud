@@ -244,7 +244,7 @@ func (r *volumeResource) Read(ctx context.Context, req resource.ReadRequest, res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-//nolint:gocognit // existing complexity, also flagged by SonarQube (go:S3776); refactor separately
+//nolint:gocognit // existing complexity; refactor separately
 func (r *volumeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan volumeResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)

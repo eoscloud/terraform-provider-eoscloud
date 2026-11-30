@@ -1,4 +1,4 @@
-# Release configuration (.github/workflows/goreleaser.yaml; the internal build
+# Release configuration (.github/workflows/goreleaser.yaml; the mirror build
 # reuses it). releasaurus creates the tag and the GitHub Release; goreleaser
 # appends the assets.
 version: 2
@@ -34,7 +34,7 @@ archives:
     formats: [zip]
 
 # SPDX/syft SBOM per archive, uploaded with the release. Needs syft on PATH
-# (goreleaser.yaml installs it; the internal build skips this with --skip=sbom).
+# (goreleaser.yaml installs it; the mirror build skips this with --skip=sbom).
 sboms:
   - artifacts: archive
 
