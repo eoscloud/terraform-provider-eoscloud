@@ -6,13 +6,18 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	eoscloud "go.eoscloud.io/go-eoscloud/eoscloud"
+	"go.eoscloud.io/go-eoscloud/pkg/api"
 	"go.eoscloud.io/go-eoscloud/pkg/auth"
+	"go.eoscloud.io/terraform-provider-eoscloud/internal/sdk"
 	"golang.org/x/oauth2"
 )
 
@@ -144,5 +149,47 @@ var _ = Describe("loadDeviceFlowTokenSource", func() {
 		ts, err := loadDeviceFlowTokenSource(ctx, f.service, f.dir, authBaseURL)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(ts).To(BeNil())
+	})
+})
+
+var _ = Describe("tokenSourceOptions", func() {
+	// unsignedJWT returns an unsigned JWT carrying the given claims.
+	unsignedJWT := func(claims map[string]any) string {
+		payload, err := json.Marshal(claims)
+		Expect(err).NotTo(HaveOccurred())
+		enc := base64.RawURLEncoding
+		return enc.EncodeToString([]byte(`{"alg":"none"}`)) + "." + enc.EncodeToString(payload) + ".sig"
+	}
+
+	// listBuckets lists buckets through a client authenticated with token and
+	// returns the request path and Authorization header the server saw.
+	listBuckets := func(token string) (string, string, error) {
+		var path, authz string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			path, authz = r.URL.Path, r.Header.Get("Authorization")
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"count":0,"results":[]}`))
+		}))
+		DeferCleanup(srv.Close)
+
+		ts := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: token})
+		opts := append([]api.Option{api.WithBaseURL(srv.URL)}, tokenSourceOptions(context.Background(), ts)...)
+		_, err := sdk.Wrap(eoscloud.NewClient(opts...)).OSBucket().List(context.Background(), nil)
+		return path, authz, err
+	}
+
+	It("fills realm_id from a realm-scoped token", func() {
+		token := unsignedJWT(map[string]any{"eos": map[string]any{"realm": "realm-123", "org": "org-1"}})
+
+		path, authz, err := listBuckets(token)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(path).To(Equal("/v1/realm-123/buckets/"))
+		Expect(authz).To(Equal("Bearer " + token))
+	})
+
+	It("leaves realm_id unset rather than failing for a token without EOS claims", func() {
+		_, authz, err := listBuckets("opaque-token")
+		Expect(err).To(MatchError(ContainSubstring("realm_id")))
+		Expect(authz).To(BeEmpty())
 	})
 })
