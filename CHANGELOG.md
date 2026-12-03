@@ -1,3 +1,9 @@
+# [0.16.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.1...v0.16.2) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- resolve realm_id for cached device-flow and static tokens (#49) [_(f084c643)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/f084c643bcf0043b7b3b434fc097189b5fa58542)
+
 # [0.16.1](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.0...v0.16.1) - 2026-11-30
 
 ### 🧹 Chore
