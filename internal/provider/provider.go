@@ -119,7 +119,7 @@ func (p *EoscloudProvider) Configure(ctx context.Context, req provider.Configure
 		return
 	}
 
-	authOpt, diags := authOption(ctx, settings)
+	authOpts, diags := authOptions(ctx, settings)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -134,11 +134,11 @@ func (p *EoscloudProvider) Configure(ctx context.Context, req provider.Configure
 		return
 	}
 
-	sdkClient := sdk.Wrap(eoscloud.NewClient(
-		api.WithBaseURL("https://{service}."+settings.domain),
+	opts := append([]api.Option{
+		api.WithBaseURL("https://{service}." + settings.domain),
 		userAgentOpt,
-		authOpt,
-	))
+	}, authOpts...)
+	sdkClient := sdk.Wrap(eoscloud.NewClient(opts...))
 	resp.DataSourceData = sdkClient
 	resp.ResourceData = sdkClient
 }
@@ -186,10 +186,10 @@ func resolveTokenStoreDir(attr types.String) (string, error) {
 	return paths.TokenStoreDir()
 }
 
-// authOption picks the authentication tier and returns the api.Option that
-// applies it. Diagnostics are returned rather than written to the response so
+// authOptions picks the authentication tier and returns the api.Options that
+// apply it. Diagnostics are returned rather than written to the response so
 // the caller keeps ownership of it.
-func authOption(ctx context.Context, settings providerSettings) (api.Option, diag.Diagnostics) {
+func authOptions(ctx context.Context, settings providerSettings) ([]api.Option, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	authBaseURL := "https://auth." + settings.domain
@@ -207,7 +207,7 @@ func authOption(ctx context.Context, settings providerSettings) (api.Option, dia
 		// Tier 1: static bearer token.
 		tflog.Debug(ctx, "auth: using static bearer token")
 		ts := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: settings.token})
-		return api.WithHTTPClient(oauth2.NewClient(authCtx, ts)), diags
+		return tokenSourceOptions(authCtx, ts), diags
 
 	case settings.clientID != "" && settings.clientSecret != "":
 		// Tier 2: client credentials flow.
@@ -221,7 +221,7 @@ func authOption(ctx context.Context, settings providerSettings) (api.Option, dia
 			auth.WithClientCredentialsFallbackTokenStoreDir(settings.tokenStoreDir),
 			auth.WithAllowOrganizationScope(),
 		}
-		return api.WithClientCredentialsFlow(authCtx, settings.clientID, settings.clientSecret, credentialFlowOptions...), diags
+		return []api.Option{api.WithClientCredentialsFlow(authCtx, settings.clientID, settings.clientSecret, credentialFlowOptions...)}, diags
 	}
 
 	// Tier 3: cached device-flow token (never trigger interactive flow).
@@ -239,7 +239,47 @@ func authOption(ctx context.Context, settings providerSettings) (api.Option, dia
 	}
 
 	tflog.Debug(ctx, "auth: using cached device-flow token", map[string]any{"token_store_dir": settings.tokenStoreDir})
-	return api.WithHTTPClient(oauth2.NewClient(authCtx, ts)), diags
+	return tokenSourceOptions(authCtx, ts), diags
+}
+
+// tokenSourceOptions authenticates requests with ts and also hands the SDK a
+// claims-aware view of it. The SDK fills the {realm_id} path parameter of
+// realm-scoped endpoints from the token's eos.realm claim, but only reads the
+// claims from a token source set via api.WithTokenSource; an HTTP client alone
+// only attaches the bearer header, so those calls would fail with missing
+// basePathPattern parameters.
+func tokenSourceOptions(ctx context.Context, ts oauth2.TokenSource) []api.Option {
+	return []api.Option{
+		api.WithHTTPClient(oauth2.NewClient(ctx, ts)),
+		api.WithTokenSource(claimsTokenSource{ts}),
+	}
+}
+
+// claimsTokenSource adapts an oauth2.TokenSource to auth.TokenSourceWithClaims
+// by reading the EOS claims from the current access token.
+type claimsTokenSource struct {
+	oauth2.TokenSource
+}
+
+// TokenClaims returns the realm and organization of the current token. A token
+// without EOS claims (e.g. an opaque static token) yields empty claims, so the
+// SDK leaves the path parameters untouched as it did before claims were read.
+func (s claimsTokenSource) TokenClaims() (*auth.TokenClaims, error) {
+	tok, err := s.Token()
+	if err != nil {
+		return nil, err
+	}
+	claims, err := auth.ExtractClaims(tok)
+	if err != nil {
+		return &auth.TokenClaims{}, nil //nolint:nilerr
+	}
+	return claims, nil
+}
+
+// ClearTokenStore is a no-op: the provider never owns the token store, the
+// cached device-flow token belongs to eosctl.
+func (claimsTokenSource) ClearTokenStore() error {
+	return nil
 }
 
 // migrateLegacyPaths runs the pre-XDG path migration and forwards its notices
