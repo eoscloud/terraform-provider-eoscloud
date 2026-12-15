@@ -1,3 +1,17 @@
+# [0.16.3](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.2...v0.16.3) - 2026-12-15
+
+### 🧹 Chore
+
+- _(deps)_ update module github.com/onsi/ginkgo/v2 to v2.37.0 (#48) [_(c9cbf296)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/c9cbf2967c391e51639c23d583ebb27d43b0f0f7)
+
+- _(deps)_ update crazy-max/ghaction-import-gpg action to v7.1.0 (#51) [_(4f3681b3)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/4f3681b314f747300214603da0931155d86b3a07)
+
+- _(deps)_ update module github.com/onsi/gomega to v1.45.0 (#53) [_(6dd29809)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/6dd29809720516b0355c7664d917bd67f821f760)
+
+- _(deps)_ update rgonnella/releasaurus docker tag to v1.4.2 (#55) [_(c1fcb158)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/c1fcb158ef90d12d83e6556d7d0cbfb1f908e9c0)
+
+- bump go toolchain to v1.27.5 and golang.org/x/net to v0.64.0 (#56) [_(4b05bafa)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/4b05bafa6b0ce2b0f2d9a99253dfe785d3827295)
+
 # [0.16.2](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.1...v0.16.2) - 2026-12-03
 
 ### 🐛 Bug Fixes
