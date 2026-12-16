@@ -78,7 +78,7 @@ jobs:
           echo "released ${tag} from #${pr}"
 
       - name: create release pull request
-        uses: docker://rgonnella/releasaurus:v1.4.1-alpine@sha256:642d4f949b45998e70a18a048b46c150dab27df878c3f46454b9418cb1953882
+        uses: docker://rgonnella/releasaurus:v1.4.2-alpine@sha256:3be9fb9f70b26ce427dd82a5be103f2609a0824ff25e2da17b5ecb52c7d81051
         with:
           args: release-pr --forge github --repo ${{ github.server_url }}/${{ github.repository }}
         env:
