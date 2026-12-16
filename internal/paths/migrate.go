@@ -67,7 +67,7 @@ func tokenStoreCandidates(target string, legacy []string) []string {
 // files carry whatever mode the legacy layout gave them, which predates this
 // tightening and may be world-readable.
 func hardenTokenStore(dir string) {
-	_ = os.Chmod(dir, DirMode)
+	_ = os.Chmod(dir, DirMode) //nolint:gosec // G302 expects a file mode; a directory needs the execute bit, and DirMode is owner-only
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
