@@ -1,3 +1,19 @@
+# [0.16.5](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.4...v0.16.5) - 2026-12-23
+
+### 🧹 Chore
+
+- _(deps)_ update module github.com/onsi/gomega to v1.47.3 (#65) [_(f9b540f3)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/f9b540f3e661b59c6e94099bf1891618c7598145)
+
+- _(deps)_ update module github.com/onsi/ginkgo/v2 to v2.40.1 (#70) [_(0a8b3647)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/0a8b364712d8bfcabd8d9eff7f2c742a78fec6d9)
+
+- _(deps)_ update module go.eoscloud.io/go-eoscloud to v0.8.4 (#71) [_(a4b9a989)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/a4b9a989b3c667d570df82c292bd3fb5702ef469)
+
+- _(deps)_ update module github.com/onsi/ginkgo/v2 to v2.40.0 (#67) [_(a77d4a40)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/a77d4a40fa0a6be65a4a744c1be56fc52b8f4f42)
+
+- _(deps)_ update actions/create-github-app-token action to v3.5.0 (#66) [_(3a4f94cb)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/3a4f94cb2a92f1e767999b26fe56daab92de015c)
+
+- _(deps)_ update golangci/golangci-lint-action action to v10 (#68) [_(04433849)_](https://github.com/eoscloud/terraform-provider-eoscloud/commit/04433849eb6330aed98c60e1de3a62a25fcaf404)
+
 # [0.16.4](https://github.com/eoscloud/terraform-provider-eoscloud/compare/v0.16.3...v0.16.4) - 2026-12-16
 
 ### 🧹 Chore
