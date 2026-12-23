@@ -11,14 +11,14 @@ require (
 	github.com/hashicorp/terraform-plugin-log v0.11.0
 	github.com/onsi/ginkgo/v2 v2.40.0
 	github.com/onsi/gomega v1.47.2
-	go.eoscloud.io/go-eoscloud v0.8.3
+	go.eoscloud.io/go-eoscloud v0.8.4
 	go.uber.org/mock v0.6.0
 	golang.org/x/oauth2 v0.38.0
 )
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
-	github.com/coder/websocket v1.8.16 // indirect
+	github.com/coder/websocket v1.8.17 // indirect
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
